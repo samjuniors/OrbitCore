@@ -151,6 +151,22 @@ class SuiteTests(unittest.TestCase):
                         if l.startswith('tools: '))
             self.assertTrue({'Edit', 'Write', 'Bash'} <= set(line[7:].split(', ')), role)
 
+    def test_orbit_lite_agents_keep_tool_allowlists(self):
+        # An agent with no tools line inherits every session tool, connected apps included.
+        read = {'Read', 'Grep', 'Glob'}
+        wider = {'writer': read | {'Edit', 'Write'}}
+        for role in ('software-engineer', 'backend', 'frontend', 'data', 'devops',
+                     'integrator', 'qa'):
+            wider[role] = read | {'Edit', 'Write', 'Bash'}
+        agents = sorted((ROOT / 'plugins/claude-code/orbit-lite/agents').glob('*.md'))
+        self.assertEqual(len(agents), 15)
+        for path in agents:
+            header = path.read_text(encoding='utf-8').split('\n---\n', 1)[0]
+            tools = [line[7:].split(', ') for line in header.splitlines()
+                     if line.startswith('tools: ')]
+            role = path.stem.removeprefix('orbit-').removesuffix('-agent')
+            self.assertEqual([set(t) for t in tools], [wider.get(role, read)], path.name)
+
     def test_claude_code_plugin_has_directory_listing_metadata(self):
         files = claude_code_files(ROOT)
         meta = json.loads(files['.claude-plugin/plugin.json'])

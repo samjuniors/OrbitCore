@@ -1,6 +1,7 @@
 ---
 name: orbit-data-agent
 description: Design data schema, schema changes, retrieval and integrity checks.
+tools: Read, Grep, Glob, Edit, Bash, Write
 model: inherit
 ---
 # orbit-data-agent
