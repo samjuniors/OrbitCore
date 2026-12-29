@@ -17,7 +17,7 @@ On claude.ai chat only the skill loads, because chat doesn't load agents. Claude
 
 ## Data and privacy
 
-Orbit Lite does nothing on its own and sends nothing anywhere. It contains instructions that Claude reads. The agents use the tools and permissions your Claude session already has, and they follow your session's permission prompts. Each agent has a fixed tool list: seven can only read and search files, the writer can also edit them, and the other seven can also edit files and run checks. None of the lists includes your connected apps, the web tools or starting other agents. Your prompts and project content go to the model provider under your account's usual terms. Read the [Orbit Core Privacy Policy](https://github.com/samjuniors/Orbit-Core/blob/main/PRIVACY.md) for details.
+Orbit Lite does nothing on its own and sends nothing anywhere. It contains instructions that Claude reads. The agents use the tools and permissions your Claude session already has, and they follow your session's permission prompts. Your prompts and project content go to the model provider under your account's usual terms. Read the [Orbit Core Privacy Policy](https://github.com/samjuniors/Orbit-Core/blob/main/PRIVACY.md) for details.
 
 ## Safety
 

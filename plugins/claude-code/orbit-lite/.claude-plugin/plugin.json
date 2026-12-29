@@ -1,6 +1,6 @@
 {
   "name": "orbit-lite",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "displayName": "Orbit Lite",
   "description": "Orbit's planning workflow and 15 specialist agents for multi-step software work in Claude Code, written entirely as Markdown instructions.",
   "author": {

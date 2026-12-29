@@ -6,6 +6,10 @@ All notable changes are recorded under [Semantic Versioning](https://semver.org/
 
 Proposed future changes require separate owner review.
 
+### Orbit Lite 0.1.4 README restored (2026-12-30)
+
+- The Claude plugin directory refused 0.1.3 for a web address that the live version doesn't have. 0.1.3 added none, but its README changed the paragraph that holds the privacy policy link. The README is back to the 0.1.1 text, so no line that differs from the live version holds an address. The agents' tool limits are unchanged. Version 0.1.4. Refs #251.
+
 ### Orbit Lite 0.1.3 design tool name (2026-12-29)
 
 - The Claude plugin directory refused the 0.1.2 update and named the frontend, QA and UX agents for a web address. Those three files named the design tool as "Pencil/pen.dev", which reads as an address, so they now say "Pencil". The 0.1.2 tool limits are unchanged. Version 0.1.3. Refs #251.
