@@ -6,6 +6,10 @@ All notable changes are recorded under [Semantic Versioning](https://semver.org/
 
 Proposed future changes require separate owner review.
 
+### Orbit Lite 0.1.3 design tool name (2026-12-29)
+
+- The Claude plugin directory refused the 0.1.2 update and named the frontend, QA and UX agents for a web address. Those three files named the design tool as "Pencil/pen.dev", which reads as an address, so they now say "Pencil". The 0.1.2 tool limits are unchanged. Version 0.1.3. Refs #251.
+
 ### Orbit Lite 0.1.2 agent tool limits (2026-12-29)
 
 - Restored the tool lists that 0.1.1 removed from seven Orbit Lite agents: backend, data, devops, frontend, integrator, QA and software engineer. Without a list, an agent gets every tool the session offers to agents, including connected apps, web access and starting other agents. Each of the seven is back to `Read, Grep, Glob, Edit, Write, Bash`. The other eight kept their lists in 0.1.1 and are unchanged, so the 0.1.1 note's counts (eight removed) and "safety limits are unchanged" were wrong. A test now fails if any Orbit Lite agent has no list or a wider one. Version 0.1.2. Refs #251.
