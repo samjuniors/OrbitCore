@@ -61,7 +61,19 @@ if os.name == "nt":
             ("TotalTerminatedProcesses", wintypes.DWORD),
         ]
 
+    class PROCESS_ID_LIST(ctypes.Structure):
+        # shortcut: waits for up to 1024 processes, enlarge if a preview starts more
+        _fields_ = [
+            ("NumberOfAssignedProcesses", wintypes.DWORD),
+            ("NumberOfProcessIdsInList", wintypes.DWORD),
+            ("ProcessIdList", ctypes.c_size_t * 1024),
+        ]
+
     BASIC_ACCOUNTING_CLASS = 1
+    PROCESS_ID_LIST_CLASS = 3
+    ERROR_MORE_DATA = 234
+    WAIT_OBJECT_0 = 0
+    SYNCHRONIZE_AND_QUERY = 0x00100000 | 0x1000
     KILL_ON_JOB_CLOSE = 0x2000
     EXTENDED_INFORMATION_CLASS = 9
     _win = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -82,6 +94,14 @@ if os.name == "nt":
     _win.CloseHandle.restype = wintypes.BOOL
     _win.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
     _win.TerminateJobObject.restype = wintypes.BOOL
+    _win.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    _win.OpenProcess.restype = wintypes.HANDLE
+    _win.IsProcessInJob.argtypes = (
+        wintypes.HANDLE, wintypes.HANDLE, ctypes.POINTER(wintypes.BOOL),
+    )
+    _win.IsProcessInJob.restype = wintypes.BOOL
+    _win.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    _win.WaitForSingleObject.restype = wintypes.DWORD
 
     # Python 3.12 Popen closes the initial thread handle after CreateProcess.
     # A CREATE_SUSPENDED process has only its initial thread; recover that
@@ -129,6 +149,7 @@ class WindowsJob:
     """
 
     def __init__(self):
+        self._ending = []
         if os.name != "nt":
             raise OSError("Windows Job Object is only available on Windows")
         self._handle = _win.CreateJobObjectW(None, None)
@@ -196,12 +217,39 @@ class WindowsJob:
         finally:
             _win.CloseHandle(snapshot)
 
-    def terminate(self):
-        if self._handle and not _win.TerminateJobObject(self._handle, 1):
+    def _members(self):
+        """Handles of the processes now in the job."""
+        ids = PROCESS_ID_LIST()
+        if not _win.QueryInformationJobObject(
+            self._handle, PROCESS_ID_LIST_CLASS,
+            ctypes.byref(ids), ctypes.sizeof(ids), None,
+        ) and ctypes.get_last_error() != ERROR_MORE_DATA:
             raise _win_error()
+        members = []
+        for pid in ids.ProcessIdList[:ids.NumberOfProcessIdsInList]:
+            process = _win.OpenProcess(SYNCHRONIZE_AND_QUERY, False, pid)
+            if not process:
+                continue  # Already gone.
+            inside = wintypes.BOOL()
+            if _win.IsProcessInJob(process, self._handle, ctypes.byref(inside)) and inside.value:
+                members.append(process)
+            else:
+                _win.CloseHandle(process)  # The process ID was reused by a stranger.
+        return members
+
+    def terminate(self):
+        if not self._handle:
+            return
+        # Windows takes a process off the job's count before it closes the
+        # process's sockets, so wait_empty also waits for the processes themselves.
+        try:
+            self._ending += self._members()
+        finally:
+            if not _win.TerminateJobObject(self._handle, 1):
+                raise _win_error()
 
     def wait_empty(self, timeout):
-        """True once no process is left in the job; False if some are after timeout seconds."""
+        """True once every process of the job has ended; False if some run after timeout seconds."""
         deadline = time.monotonic() + timeout
         info = BASIC_ACCOUNTING() if self._handle else None
         while self._handle:
@@ -215,9 +263,15 @@ class WindowsJob:
             if time.monotonic() >= deadline:
                 return False
             time.sleep(0.02)
+        for process in self._ending:
+            left = max(0, int((deadline - time.monotonic()) * 1000))
+            if _win.WaitForSingleObject(process, left) != WAIT_OBJECT_0:
+                return False
         return True
 
     def close(self):
+        while self._ending:
+            _win.CloseHandle(self._ending.pop())
         handle, self._handle = self._handle, None
         if handle:
             _win.CloseHandle(handle)
