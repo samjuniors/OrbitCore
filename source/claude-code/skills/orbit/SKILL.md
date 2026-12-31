@@ -19,7 +19,8 @@ ORBIT_LOCAL_TOOLS_UNAVAILABLE and continue with normal host tools.
    `next_step`. With no task given, stop after this step and propose what to resume.
 2. **Understand.** Read the code, docs and tests the task touches before planning.
 3. **Plan.** Split the task into 2-8 steps with a short `task_key`, a `role`,
-   `write_paths` and `depends_on` each. Call `orbit_task_plan` without
+   `write_paths`, `depends_on` and `acceptance_criteria` each: short statements
+   that one command or check can prove. Call `orbit_task_plan` without
    `confirm_write` for each step and show the user the plan. Register the steps
    with `confirm_write=true` only after the user approves the plan.
 4. **Implement** each step in dependency order with host tools, keeping edits
@@ -28,6 +29,10 @@ ORBIT_LOCAL_TOOLS_UNAVAILABLE and continue with normal host tools.
    and `orbit_task_report` with the real host session.
 5. **Check.** Run the project's tests. Call `orbit_task_scope_check` with the
    files actually changed for each step and report any file outside its scope.
+   For each acceptance criterion, call `orbit_task_evidence` with the command you
+   really ran, its exit code, the SHA-256 of its full output and the current
+   commit. Say which criteria are still open; never invent evidence. Only the user
+   can waive one, in their own terminal.
 6. **Checkpoint.** Call `orbit_project_checkpoint` (preview, then `confirm_write`
    once the user agrees) with the milestone, the test result as PASS, FAIL or
    NOT_RUN, the evidence and the next step.

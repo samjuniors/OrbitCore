@@ -24,6 +24,7 @@ import re
 from pathlib import Path
 
 import orbit_mcp
+import orbit_proof
 
 MAX_CONTEXT_BYTES = 2000
 MAX_PARENTS = 8
@@ -153,6 +154,15 @@ def _tasks(conn, root, statuses):
             if SLUG.fullmatch(r[0] or '') and SLUG.fullmatch(r[1] or '')]
 
 
+def _proof(conn, root, task):
+    """Counts only, such as ", 2 of 3 criteria open"; criterion text is never shown."""
+    proof = orbit_proof.summary(conn, {'project': task[0], 'project_root': str(root),
+                                       'task_key': task[1]})
+    if not proof or not proof['open']:
+        return ''
+    return f', {len(proof["open"])} of {len(proof["criteria"])} criteria open'
+
+
 def _missions(conn, root):
     if not _table(conn, 'orbit_autopilot_missions'):
         return []
@@ -179,7 +189,7 @@ def summarize(conn, cwd):
         project = checkpoint_project
     else:
         project = max(candidates)[1]
-    tasks = [t for t in tasks if t[0] == project]
+    tasks = [(*t, _proof(conn, root, t)) for t in tasks if t[0] == project]
     missions = [m for m in missions if m[0] == project]
     return {'project_root': str(root), 'project': project, 'tasks': tasks,
             'missions': missions, 'has_checkpoint': checkpoint_project is not None,
@@ -189,7 +199,7 @@ def summarize(conn, cwd):
 def _task_line(tasks):
     order = {s: i for i, s in enumerate(OPEN_STATUSES)}
     shown = sorted(tasks, key=lambda t: (order[t[2]], t[1]))[:MAX_LISTED_TASKS]
-    listed = ', '.join(f'{t[1]} ({t[2]})' for t in shown)
+    listed = ', '.join(f'{t[1]} ({t[2]}{t[4]})' for t in shown)
     more = len(tasks) - len(shown)
     return (f'Open Orbit tasks: {len(tasks)}: {listed}'
             + (f', and {more} more' if more else '') + '.')
@@ -246,7 +256,7 @@ def stop_reminder(conn, cwd):
     active = _tasks(conn, root, ACTIVE_STATUSES)
     if not active:
         return None
-    listed = ', '.join(f'{t[1]} ({t[2]})' for t in active[:MAX_LISTED_TASKS])
+    listed = ', '.join(f'{t[1]} ({t[2]}{_proof(conn, root, t)})' for t in active[:MAX_LISTED_TASKS])
     more = len(active) - MAX_LISTED_TASKS
     text = (f'Orbit still shows work in progress for this project: {listed}'
             + (f', and {more} more' if more > 0 else '') + '. '

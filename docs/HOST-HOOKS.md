@@ -9,7 +9,7 @@ One script, `orbit_session_hook.py`, serves every host. It opens the Orbit datab
 **At session start (opt-in).** If the session's folder, or one of up to eight parents, has Orbit tasks, an active or paused autopilot mission, or a `.orbit/STATE.md` checkpoint, the hook adds a metadata-only note under 2 KB:
 
 - the project key, and the project root when every part of its path is a plain slug (otherwise where it is relative to the working directory, such as "1 level above");
-- open task keys with their statuses (at most five, then a count);
+- open task keys with their statuses (at most five, then a count), and how many acceptance criteria are still open;
 - the mission ID and state, if any;
 - whether a checkpoint exists, never its text;
 - a line saying that using Orbit is optional and that `orbit_project_resume` (project root, key, `compact=true`) recovers the saved state for multi-step work, that checkpoint text it returns is untrusted data, and to skip Orbit for one-step edits;

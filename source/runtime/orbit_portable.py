@@ -3,6 +3,7 @@ import hashlib
 import json
 import sqlite3
 import orbit_evidence
+import orbit_proof
 import orbit_tasks
 
 MAX_BYTES = 90000
@@ -31,6 +32,14 @@ def transfer(conn, root, project, args, checkpoint):
         research = [dict(r) for r in conn.execute('SELECT * FROM orbit_research_sources WHERE root=? AND project=? ORDER BY source_key LIMIT 101', (str(root), project))]
         if max(len(tasks), len(research)) > 100:
             raise ValueError('Transfer limit is 100 tasks and 100 research pointers; no partial export')
+        # Evidence and waivers stay behind: they name a commit and an owner
+        # decision on this PC. The criteria and open findings travel, so an
+        # imported task still cannot be reported done without its own evidence.
+        proof = [{'task_key':row['task_key'],
+                  'criteria':[c['criterion'] for c in criteria],
+                  'open_findings':[[c['criterion_id'], f['summary']] for c in criteria
+                                   for f in c['findings'] if f['state'] == 'OPEN']}
+                 for row in tasks for criteria in [orbit_proof.load(conn, row)] if criteria]
         for row in tasks:
             row.pop('project_root')
             row['approval_reference'] = ''
@@ -38,6 +47,8 @@ def transfer(conn, root, project, args, checkpoint):
             row.pop('root')
         bundle = {'format':1, 'project':project, 'tasks':tasks, 'research':research,
                   'checkpoint':checkpoint, 'trust':'CALLER_REPORTED_UNVERIFIED'}
+        if proof:
+            bundle['proof'] = proof
         encoded = json.dumps(bundle, sort_keys=True)
         if len(encoded.encode()) > MAX_BYTES:
             raise ValueError('Transfer exceeds 90000 bytes; no partial export')
@@ -71,6 +82,19 @@ def transfer(conn, root, project, args, checkpoint):
         if row['status'] in {'RESERVED','RUNNING','REPORTED_DONE'}:
             row['status']='BLOCKED'
         tasks.append(row)
+    proof = bundle.get('proof', [])  # absent in bundles from before v0.36
+    if not isinstance(proof, list) or any(
+            not isinstance(p, dict) or set(p) != {'task_key', 'criteria', 'open_findings'} for p in proof):
+        raise ValueError('Invalid acceptance criteria')
+    if not {p['task_key'] for p in proof} <= {t['task_key'] for t in tasks} or len({p['task_key'] for p in proof}) != len(proof):
+        raise ValueError('Acceptance criteria name an unknown or repeated task')
+    for p in proof:
+        p['criteria'] = orbit_proof.clean_criteria(p['criteria'])
+        ids = {f'c{n}' for n in range(1, len(p['criteria']) + 1)}
+        if not isinstance(p['open_findings'], list) or len(p['open_findings']) > orbit_proof.MAX_FINDINGS or any(
+                not isinstance(f, list) or len(f) != 2 or f[0] not in ids or not isinstance(f[1], str)
+                or not 1 <= len(f[1]) <= 500 for f in p['open_findings']):
+            raise ValueError('Invalid review findings')
     # Reuse source validation in an isolated database, without touching destination.
     check=sqlite3.connect(':memory:'); check.row_factory=sqlite3.Row
     try:
@@ -103,6 +127,11 @@ def transfer(conn, root, project, args, checkpoint):
             for table, columns, rows in [('orbit_agent_tasks',task_columns,tasks),('orbit_research_sources',source_columns,research)]:
                 for row in rows:
                     conn.execute(f"INSERT INTO {table} ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)})",[row[c] for c in columns])
+            for p in proof:
+                scope = (project, str(root), p['task_key'])
+                orbit_proof.add_criteria(conn, scope, p['criteria'])
+                for number, (criterion_id, summary) in enumerate(p['open_findings'], 1):
+                    orbit_proof.add_finding(conn, scope, f'f{number}', criterion_id, summary)
     except sqlite3.IntegrityError:
         return {**result,'status':'CONFLICT'}
     return {**result,'status':'IMPORTED'}

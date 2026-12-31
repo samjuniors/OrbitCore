@@ -369,7 +369,7 @@ class RADGuardTests(unittest.TestCase):
                     defense=orbit_defense.Defense("GUARDED"))
 
     def test_mcp_wire_response_is_bounded_and_no_tool_is_added(self):
-        self.assertEqual(len(orbit_mcp.TOOLS), 59)
+        self.assertEqual(len(orbit_mcp.TOOLS), 61)
         # A future code-executing tool must not silently be absent from the
         # independent denial policy when the MCP annotation set changes.
         self.assertEqual(orbit_defense.EXECUTES_PROJECT_CODE,

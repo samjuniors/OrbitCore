@@ -14,7 +14,7 @@
   1. writing the charter,
   2. reviewing each diff (`REVIEW_REQUIRED`),
   3. committing the reviewed diff to the source branch.
-- **Inside Claude Code, the plugin itself runs nothing.** Its 59 MCP tools only plan and record.
+- **Inside Claude Code, the plugin itself runs nothing.** Its 61 MCP tools only plan and record.
 
 **Recommendation:** build it, but put the autonomy *inside the feature branch* and stop at an open PR:
 - The machine checks (tests, scope check, a review by a different model) replace the per-task human review.

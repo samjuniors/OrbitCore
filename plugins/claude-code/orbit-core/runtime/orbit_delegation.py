@@ -10,6 +10,7 @@ import json
 import re
 
 import orbit_evidence
+import orbit_proof
 import orbit_tasks
 
 HOST_NATIVE_TOOLS = {
@@ -214,6 +215,12 @@ def handoff(conn, args, root):
         ],
         "research_pointers_untrusted": sources,
     }
+    criteria = orbit_proof.load(conn, task)
+    if criteria:
+        handoff_data["acceptance_criteria"] = {
+            c["criterion_id"]: c["criterion"] for c in criteria}
+        handoff_data["host_return_checklist"].append(
+            "Return the command, exit code, output SHA-256 and commit for every acceptance criterion")
     # Never truncate a scope or expectation silently. A broad packet requires
     # task decomposition, not silently withholding part of the write boundary.
     if len(json.dumps(handoff_data, ensure_ascii=True)) > 7600:

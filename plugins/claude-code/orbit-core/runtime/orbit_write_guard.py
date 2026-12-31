@@ -17,6 +17,7 @@ still write anywhere the host lets it. It is a mistake guard, not a sandbox.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -27,6 +28,7 @@ import orbit_tasks
 
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 MAX_GIT_OUTPUT = 256 * 1024
+MAX_GIT_LISTING = 32 * 1024 * 1024
 GIT_TIMEOUT = 20
 
 
@@ -114,7 +116,7 @@ def decide_write(conn, cwd, target):
     return None
 
 
-def _git(root, *args):
+def _git(root, *args, data=None, limit=None):
     """Raw stdout of one read-only git command as (bytes, None), or (None, reason).
 
     Repository config is not trusted to run code during the check: fsmonitor
@@ -124,7 +126,8 @@ def _git(root, *args):
         done = subprocess.run(
             ["git", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
              "-C", str(root), *args],
-            stdin=subprocess.DEVNULL, capture_output=True, timeout=GIT_TIMEOUT, check=False,
+            capture_output=True, timeout=GIT_TIMEOUT, check=False,
+            **({"stdin": subprocess.DEVNULL} if data is None else {"input": data}),
         )
     except subprocess.TimeoutExpired:
         return None, "GIT_TIMEOUT"
@@ -132,7 +135,7 @@ def _git(root, *args):
         return None, "GIT_UNAVAILABLE"
     if done.returncode != 0:
         return None, "GIT_STATUS_FAILED"
-    if len(done.stdout) > MAX_GIT_OUTPUT:
+    if len(done.stdout) > (limit or MAX_GIT_OUTPUT):
         return None, "GIT_OUTPUT_TOO_LARGE"
     return done.stdout, None
 
@@ -170,6 +173,65 @@ def _project_paths(root, git_paths):
         return None, problem
     prefix = os.fsdecode(out).rstrip("\n")
     return [p[len(prefix):] for p in git_paths if p.startswith(prefix)], None
+
+
+def source_state(root, write_paths):
+    """Identity of a task's files as (sha256, uncommitted, None), or (None, None, reason).
+
+    Hashes the git blob ID of every file in the task's scope as it is on disk
+    now (the whole project for a read-only task). Committing the same content
+    keeps the identity; any other change to those files gives a new one.
+    ``uncommitted`` says whether HEAD lacks some of that content. Files that
+    git ignores are not covered.
+    """
+    out, problem = _git(root, "rev-parse", "--show-toplevel", "--show-prefix")
+    if problem:
+        return None, None, problem
+    top, prefix = (os.fsdecode(out).split("\n") + [""])[:2]
+    top = Path(top)
+    scopes = [prefix + p for p in write_paths] or [prefix or "."]
+    listing, problem = _git(top, "--literal-pathspecs", "ls-files", "-s", "-z", "--", *scopes,
+                            limit=MAX_GIT_LISTING)
+    if problem:
+        return None, None, problem
+    status, problem = _git(top, "--literal-pathspecs", "status", "--porcelain=v1", "-z",
+                           "--untracked-files=all", "--no-renames", "--", *scopes,
+                           limit=MAX_GIT_LISTING)
+    if problem:
+        return None, None, problem
+    files = {}
+    for entry in listing.split(b"\0"):
+        if entry:
+            meta, name = entry.split(b"\t", 1)
+            files[name] = meta.split()[1]
+    dirty = [entry[3:] for entry in status.split(b"\0") if len(entry) > 3]
+    to_hash = []
+    for name in dirty:
+        path = top / os.fsdecode(name)
+        try:
+            if path.is_symlink():
+                files[name] = b"link " + os.fsencode(os.readlink(path))
+            elif path.is_file():
+                # git reads one path per line and unquotes lines that start with ".
+                if b"\n" in name or name.startswith(b'"'):
+                    return None, None, "UNSUPPORTED_FILE_NAME"
+                to_hash.append(name)
+            elif path.exists():
+                files[name] = b"directory"  # a nested repository; its content is not covered
+            else:
+                files.pop(name, None)
+        except OSError:
+            return None, None, "FILE_UNREADABLE"
+    if to_hash:
+        out, problem = _git(top, "hash-object", "--stdin-paths", data=b"\n".join(to_hash) + b"\n",
+                            limit=MAX_GIT_LISTING)
+        if problem:
+            return None, None, problem
+        files.update(zip(to_hash, out.split()))
+    digest = hashlib.sha256()
+    for name in sorted(files):
+        digest.update(name + b"\0" + files[name] + b"\0")
+    return digest.hexdigest(), bool(dirty), None
 
 
 def observe_changes(root, changed_paths, write_paths=(), base_commit=None):

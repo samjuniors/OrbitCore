@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import orbit_autopilot
+import orbit_proof
 import orbit_swarm
 import orbit_tasks
 
@@ -192,9 +193,16 @@ def preview(conn, root, project, mission, revision):
         return {"status": dag["status"], "execution_started": False}
     allowed = set(charter["task_keys"])
     ready = []
+    needs_evidence = False
     for item in dag["ready_now"]:
         task_key = item["task_key"]
         if task_key not in allowed:
+            continue
+        if orbit_proof.load(conn, {"project": project, "project_root": str(root),
+                                   "task_key": task_key}):
+            # The worker edits an isolated clone and has no way to record
+            # evidence there. Stop before spending a run that cannot finish.
+            needs_evidence = True
             continue
         native_attempts = orbit_autopilot._attempts(conn, root, project, task_key)
         local_attempts = conn.execute(
@@ -204,6 +212,8 @@ def preview(conn, root, project, mission, revision):
         ).fetchone()[0]
         if native_attempts + local_attempts < charter["max_attempts_per_task"]:
             ready.append(item)
+    if not ready and needs_evidence:
+        return {"status": "HOLD_TASK_NEEDS_CRITERION_EVIDENCE", "execution_started": False}
     if not ready:
         return {"status": "HOLD_NO_APPROVED_TASK_READY", "execution_started": False}
     task = ready[0]
