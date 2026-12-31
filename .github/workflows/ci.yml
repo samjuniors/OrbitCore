@@ -79,7 +79,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.24.1
+          ref: acab38ff24f5a39211b93499a980a946db14132f  # v0.24.1
           path: previous-0.24.1
       - name: Rehearse existing v0.24.1 installation upgrade without user data loss
         if: matrix.python-version == '3.12'
@@ -88,7 +88,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.25.1
+          ref: 47f3721b8f28865e2531dd523c3546b67e79a61f  # v0.25.1
           path: previous-0.25.1
       - name: Rehearse published v0.25.1 upgrade without owner data loss
         if: matrix.python-version == '3.12'
@@ -97,7 +97,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.26.0
+          ref: 51e60395fbbc56102c4c513086d4cf89427296c8  # v0.26.0
           path: previous-0.26.0
       - name: Rehearse published v0.26.0 upgrade preserving local data
         if: matrix.python-version == '3.12'
@@ -106,7 +106,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.27.0
+          ref: 50a5ddcd8a34acaf2a743445daf9dc3bb1069b36  # v0.27.0
           path: previous-0.27.0
       - name: Rehearse published v0.27.0 upgrade preserving customized files and SQLite
         if: matrix.python-version == '3.12'
@@ -115,7 +115,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.27.1
+          ref: 4a920a097e9ca232b6589f35456263cfcfe4988e  # v0.27.1
           path: previous-0.27.1
       - name: Rehearse published v0.27.1 to candidate upgrade preserving custom files and SQLite
         if: matrix.python-version == '3.12'
@@ -124,7 +124,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.28.0
+          ref: 07067f10cb5a345be0959f1a2f9a2410eb3b0f48  # v0.28.0
           path: previous-0.28.0
       - name: Rehearse v0.28.0 to v0.29.0 upgrade preserving customized user data
         if: matrix.python-version == '3.12'
@@ -133,7 +133,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.29.0
+          ref: 8f0e3eac072f2a43dbad13aec56560213241777d  # v0.29.0
           path: previous-0.29.0
       - name: Rehearse published v0.29.0 to current candidate preserving user data
         if: matrix.python-version == '3.12'
@@ -142,7 +142,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.30.0
+          ref: f287e8412892f11d85251b6402b3e636232dff78  # v0.30.0
           path: previous-0.30.0
       - name: Rehearse published v0.30.0 to current candidate preserving user data
         if: matrix.python-version == '3.12'
@@ -151,7 +151,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.31.0
+          ref: 524b5aace4889494ee8b852bb4d1aab18b72d0cc  # v0.31.0
           path: previous-0.31.0
       - name: Rehearse v0.31.0 to candidate preserving prior user state
         if: matrix.python-version == '3.12'
@@ -160,7 +160,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.32.0
+          ref: f6b7b4d81198142f121e5793fb9a06fbee195892  # v0.32.0
           path: previous-0.32.0
       - name: Rehearse v0.32.0 to candidate preserving prior user state
         if: matrix.python-version == '3.12'
@@ -169,7 +169,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.33.0
+          ref: 0100e6d1d3e33c907f726c03004d209f7876837d  # v0.33.0
           path: previous-0.33.0
       - name: Rehearse v0.33.0 to candidate preserving prior user state
         if: matrix.python-version == '3.12'
@@ -178,7 +178,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.33.1
+          ref: fae73b3027c7ac88d1386754093014c960e1b321  # v0.33.1
           path: previous-0.33.1
       - name: Rehearse v0.33.1 to current candidate preserving prior user state
         if: matrix.python-version == '3.12'
@@ -187,7 +187,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.34.0
+          ref: 1fa137bc47431daa7d5d2caceb8c3fd600dd5982  # v0.34.0
           path: previous-0.34.0
       - name: Rehearse v0.34.0 to current candidate preserving prior user state
         if: matrix.python-version == '3.12'
@@ -196,7 +196,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.34.1
+          ref: 156c49118175e5b61a54f116ef6b48131d2ff27f  # v0.34.1
           path: previous-0.34.1
       - name: Rehearse v0.34.1 to current candidate preserving prior user state
         if: matrix.python-version == '3.12'
@@ -205,7 +205,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.35.0
+          ref: 62301723373cb147441f78f55042ab0338bf258a  # v0.35.0
           path: previous-0.35.0
       - name: Rehearse v0.35.0 to current candidate preserving prior user state
         if: matrix.python-version == '3.12'
@@ -214,7 +214,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/checkout@v4
         with:
-          ref: v0.35.2
+          ref: 4617a0923e3fdaeaf3bfb2d22fb4b70409e9cbb1  # v0.35.2
           path: previous-0.35.2
       - name: Rehearse v0.35.2 to current candidate preserving prior user state
         if: matrix.python-version == '3.12'

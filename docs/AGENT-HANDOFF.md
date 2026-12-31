@@ -4,14 +4,15 @@
 
 ## Current snapshot
 
-### 2026-12-31 — v0.36.0 candidate
+### 2026-12-31 — v0.36.0 candidate in a new repository
 
-- Branch `release/v0.36.0-candidate`, built from `main` `0a7e927` plus #258 (write guard, second half), #259 (proof of done) and #260 (Windows test fixes). `VERSION` 0.36.0, `NEXT_VERSION` 0.37.0, 61 MCP tools. NOT merged, NOT tagged, NOT published.
-- **Merge order matters.** Claude Code marketplace users install the plugin from `main`. A test install on 2026-12-31 got #240 and #257 under the label 0.35.2. Merge the candidate as a whole, not #258 to #260 one by one, so that the version moves together with the code.
+- **This repository, samjuniors/OrbitCore, replaces samjuniors/Orbit-Core**, which GitHub has locked. Files, commit texts and dates are the same. Author metadata was normalized in a few commits of 2026-12-08, so commits after that have new hashes: hashes and issue or PR numbers in older notes belong to the previous repository. Its version tags are not here. #1 to #5 below are pull requests here.
+- Branch `release/v0.36.0-candidate` (#5) holds `main` plus #1 (new address), #2 (write guard, second half), #3 (proof of done) and #4 (Windows test fixes). `VERSION` 0.36.0, `NEXT_VERSION` 0.37.0, 61 MCP tools. NOT merged, NOT tagged, NOT published.
+- **Merge order matters.** Claude Code marketplace users install the plugin from `main`. Merge the candidate as a whole, not #1 to #4 one by one, so that the version moves together with the code.
 - Evidence and open rows: [RELEASE-ACCEPTANCE-v0.36.0.md](RELEASE-ACCEPTANCE-v0.36.0.md). Scope: [NEXT-VERSION.md](NEXT-VERSION.md).
 - Next: owner reviews the open rows, then decides on merge and publication separately.
 
-### 2026-12-31 — open PR clean-up (owner request)
+### 2026-12-31 — open PR clean-up in the previous repository (owner request)
 
 - The owner asked on 2026-12-31 to finish and close the open PRs one by one. Verify live state before relying on this list.
 - #251 is CLOSED (2026-12-31, by owner approval, on the effective-tool evidence below). Lines below that call it open are older.
@@ -71,7 +72,7 @@ Keep one **current handoff per workstream**, linked from the active draft PR or 
 ```text
 ORBIT CORE HANDOFF — YYYY-MM-DD HH:MM timezone
 From agent/host:                 To agent/host:
-Project: samjuniors/Orbit-Core (never another product)
+Project: samjuniors/OrbitCore (never another product)
 Objective and scope:
 Branch / base / full HEAD SHA:
 Open PR(s) / issue(s):
@@ -94,7 +95,7 @@ Handoff saved where / receiving agent verification result:
 
 ## 5. Ready-to-use resume prompt
 
-> You are continuing **Orbit Core** only, repository https://github.com/samjuniors/Orbit-Core. First read AGENTS.md, docs/AGENT-HANDOFF.md, the current task PR and its exact-head acceptance record, plus the Orbit Core Notion decisions hub. Compare current GitHub branch/commit/CI with the handoff snapshot, then inspect local .orbit/SQLite checkpoint **only if connected and authorized**. Report discrepancies and verified vs not-verified work. Preserve uncommitted work, credentials and host permissions; do not touch paused Orbit Commander or other repositories. Continue the smallest approved next action on a draft branch, add regression evidence and update the handoff for the next ChatGPT/Claude Code switch. Never merge, install or release without explicit owner permission.
+> You are continuing **Orbit Core** only, repository https://github.com/samjuniors/OrbitCore. First read AGENTS.md, docs/AGENT-HANDOFF.md, the current task PR and its exact-head acceptance record, plus the Orbit Core Notion decisions hub. Compare current GitHub branch/commit/CI with the handoff snapshot, then inspect local .orbit/SQLite checkpoint **only if connected and authorized**. Report discrepancies and verified vs not-verified work. Preserve uncommitted work, credentials and host permissions; do not touch paused Orbit Commander or other repositories. Continue the smallest approved next action on a draft branch, add regression evidence and update the handoff for the next ChatGPT/Claude Code switch. Never merge, install or release without explicit owner permission.
 
 ## 6. Updating the handoff itself
 

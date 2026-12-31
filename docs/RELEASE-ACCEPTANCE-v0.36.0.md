@@ -1,7 +1,8 @@
 # Orbit Core v0.36.0 — Release Acceptance (`CANDIDATE` / `NOT PUBLISHED`)
 
 **Prepared:** 2026-12-31
-**Candidate branch:** `release/v0.36.0-candidate`, from `main` `0a7e927f4bb4a177a3a030aad91bae2d859ac30e` plus #258, #259 and #260
+**Candidate branch:** `release/v0.36.0-candidate`, from `main` `563a6e6bd859a7bca1180efa5921257aca43b5a1` plus #1 to #4
+**Repository:** samjuniors/OrbitCore since 2026-12-31. #1 to #5 are pull requests here. Every higher number is an issue or pull request of the previous repository, samjuniors/Orbit-Core, which is locked. Its `main` `0a7e927` has the same files as `563a6e6` here.
 **`VERSION`:** `0.36.0` · **`NEXT_VERSION`:** `0.37.0`
 **Release status:** **NOT PUBLISHED.** No tag, no release workflow, no install into a real user profile. Merge and release authorization: **NOT GRANTED**; each is a separate owner decision.
 
@@ -11,9 +12,10 @@ A row is PASS only with evidence. No waiver is recorded here: the owner has not 
 
 | Change | Pull request | State |
 | --- | --- | --- |
-| Proof of done | #259 | In the candidate |
-| Write guard, second half: git compared with the report, Codex edits | #258 | In the candidate |
-| Fixes from the Windows test | #260 | In the candidate |
+| New repository address; CI pins the commits of earlier versions | #1 | In the candidate |
+| Proof of done | #3 | In the candidate |
+| Write guard, second half: git compared with the report, Codex edits | #2 | In the candidate |
+| Fixes from the Windows test | #4 | In the candidate |
 | Host hooks, off by default | #240 | On `main` |
 | Windows preview containment; guarded mode and isolated preview, off by default | #257 | On `main` |
 
@@ -23,7 +25,7 @@ The v0.36 plan stopped further adoption work: two rounds reached 1 of 6 unprompt
 
 | Check | Where | Result |
 | --- | --- | --- |
-| Every test module | Linux, Python 3.13.18 | PASS — 1,367 tests, 123 skipped |
+| Every test module | Linux, Python 3.13.18 | PASS — 1,368 tests, 123 skipped |
 | `node --test` on the hook and launcher tests | Linux | PASS — 26/26 |
 | `prepare_release_candidate.py`, `check_release_readiness.py`, `check_version.py --strict-bundle` | Linux | PASS |
 | `build_release.py --verify`, `build_plugin_suite.py --check` | Linux | PASS |
@@ -31,15 +33,15 @@ The v0.36 plan stopped further adoption work: two rounds reached 1 of 6 unprompt
 | Disposable upgrades from 16 versions, v0.24.1 to v0.35.2 (`codex`; `antigravity` too from v0.31.0) | Linux | PASS 16/16 |
 | Database written by the v0.35.2 runtime, opened and finished by v0.36.0 | Linux; CI also runs it on Windows | PASS |
 | `claude plugin validate --strict --profile directory`, marketplace validate (Claude Code 2.1.358) | Linux | PASS, nothing to report |
-| GitHub CI on #258 `6ccd305` | GitHub, Linux and Windows | PASS |
-| GitHub CI on #259 `78f74f8` | GitHub | Linux PASS. Windows: all 1,358 tests PASS (48 skipped); the upgrade rehearsals NOT RUN, because GitHub refused to fetch the old tags |
-| GitHub CI on #260 `291c7fd` | GitHub | Linux PASS. Windows FAIL: 1,330 tests, the new F3 test failed in all three rounds. Fixed after that run; the fix has not been through CI |
+| Previous repository, CI on the write guard (#258 there) | GitHub, Linux and Windows | PASS |
+| Previous repository, CI on proof of done (#259 there) | GitHub | Linux PASS. Windows: all 1,358 tests PASS (48 skipped); the upgrade rehearsals NOT RUN, because GitHub refused to fetch the old tags |
+| Previous repository, CI on the Windows fixes (#260 there), first version | GitHub | Linux PASS. Windows FAIL: 1,330 tests, the new F3 test failed in all three rounds. Fixed after that run; the fix has not been through CI |
 | F3 fix, only `orbit_windows_job.py` with a small probe | `DESKTOP-4MRHICM`, Python 3.13 | PASS: port free after stop 10 of 10, against 0 of 10 with the first version of the fix |
-| GitHub CI on this candidate | GitHub | NOT RUN |
+| GitHub CI on this candidate | GitHub | See the checks on #5 |
 
 ## Windows test of `main` `0a7e927` (2026-12-31, `DESKTOP-4MRHICM`, Python 3.13.17)
 
-Run before #258 to #260, so it does not cover them. Real previews with npm and Python stopped with every child, also when the host quit or crashed, where v0.35.2 left processes running. 17 of 18 hook cases passed. Guarded mode passed apart from the folder-spelling finding. 50 of 50 MCP stress runs passed (#188). One signed-in Codex 0.174.0 run (resume, preview start and stop, checkpoint preview) passed with Orbit named in the prompt.
+Run before #1 to #4, so it does not cover them. Real previews with npm and Python stopped with every child, also when the host quit or crashed, where v0.35.2 left processes running. 17 of 18 hook cases passed. Guarded mode passed apart from the folder-spelling finding. 50 of 50 MCP stress runs passed (#188). One signed-in Codex 0.174.0 run (resume, preview start and stop, checkpoint preview) passed with Orbit named in the prompt.
 
 | Finding | Decision |
 | --- | --- |
@@ -57,7 +59,7 @@ Run before #258 to #260, so it does not cover them. Real previews with npm and P
 
 | Row | Status | What is left |
 | --- | --- | --- |
-| Repository ownership | OPEN | The owner is moving the repository to an organization. Afterwards check the links, a marketplace install, an update check and that the release workflow accepts the maintainer |
+| New repository | OPEN | After the merge: a marketplace install and an update check against the new address, and the release workflow's account check on GitHub. No earlier release exists here |
 | #138 independent security review | NOT DONE | Claude wrote part of this code, so its own reading does not count. The sandbox stays off and experimental |
 | #219 Antigravity Autopilot mission | NOT RUN | The owner first removes the Antigravity allow rules, then runs one mission in a normal terminal |
 | #236 signed-in multi-step work in all three hosts | NOT RUN | One Codex run above covers tool calls only |
