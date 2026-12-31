@@ -128,6 +128,49 @@ class WindowsPreviewJobTests(unittest.TestCase):
         finally:
             api.CloseHandle(h)
 
+    def test_stop_waits_for_a_child_that_outlived_its_launcher(self):
+        (self.root / "rad_process_fixture.py").write_text(
+            "import subprocess, sys\n"
+            "subprocess.Popen([sys.executable, '-m', 'http.server', sys.argv[1], '--bind', '127.0.0.1'])\n",
+            encoding="utf-8")
+        for attempt in range(3):
+            with self.subTest(attempt=attempt):
+                args = self.args()
+                args["command"] = [*args["command"], str(self.port)]
+                orbit_preview.start(self.root, args)
+                for _ in range(100):
+                    if orbit_preview.occupied(self.port):
+                        break
+                    time.sleep(0.1)
+                self.assertTrue(orbit_preview.occupied(self.port))
+                session = orbit_preview.SESSIONS[(str(self.root), self.preview_id)]
+                self.assertIsNotNone(session["proc"].poll(), "the launcher should have exited")
+                done = orbit_preview.stop(self.root, {"preview_id": self.preview_id, "confirm_stop": True})
+                self.assertEqual(done["status"], "STOPPED", done)
+                self.assertFalse(orbit_preview.occupied(self.port))
+
+    def test_stop_reports_a_timeout_when_the_job_does_not_empty(self):
+        (self.root / "rad_process_fixture.py").write_text("import time; time.sleep(30)\n", encoding="utf-8")
+        orbit_preview.start(self.root, self.args())
+        with patch.object(orbit_windows_job.WindowsJob, "wait_empty", return_value=False):
+            done = orbit_preview.stop(self.root, {"preview_id": self.preview_id, "confirm_stop": True})
+        self.assertEqual(done["status"], "STOP_TIMEOUT")
+
+    def test_preview_knows_the_home_folder_and_is_told_not_to_open_a_browser(self):
+        (self.root / "rad_process_fixture.py").write_text(
+            "import os, time\n"
+            "from pathlib import Path\n"
+            "Path('seen.tmp').write_text(str(Path.home()) + '\\n' + os.environ['BROWSER'], encoding='utf-8')\n"
+            "os.replace('seen.tmp', 'seen.txt')\n"
+            "time.sleep(30)\n", encoding="utf-8")
+        orbit_preview.start(self.root, self.args())
+        seen = self.root / "seen.txt"
+        for _ in range(100):
+            if seen.exists():
+                break
+            time.sleep(0.1)
+        self.assertEqual(seen.read_text(encoding="utf-8").splitlines(), [str(Path.home()), "none"])
+
     def test_job_closes_descendants_on_abrupt_controller_exit(self):
         child_pid_file = self.root / "abrupt-child.pid"
         signal = self.root / "release.txt"

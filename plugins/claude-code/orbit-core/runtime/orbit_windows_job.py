@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import time
 
 if os.name == "nt":
     from ctypes import wintypes
@@ -48,6 +49,19 @@ if os.name == "nt":
             ("PeakJobMemoryUsed", ctypes.c_size_t),
         ]
 
+    class BASIC_ACCOUNTING(ctypes.Structure):
+        _fields_ = [
+            ("TotalUserTime", ctypes.c_longlong),
+            ("TotalKernelTime", ctypes.c_longlong),
+            ("ThisPeriodTotalUserTime", ctypes.c_longlong),
+            ("ThisPeriodTotalKernelTime", ctypes.c_longlong),
+            ("TotalPageFaultCount", wintypes.DWORD),
+            ("TotalProcesses", wintypes.DWORD),
+            ("ActiveProcesses", wintypes.DWORD),
+            ("TotalTerminatedProcesses", wintypes.DWORD),
+        ]
+
+    BASIC_ACCOUNTING_CLASS = 1
     KILL_ON_JOB_CLOSE = 0x2000
     EXTENDED_INFORMATION_CLASS = 9
     _win = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -57,6 +71,11 @@ if os.name == "nt":
         wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
     )
     _win.SetInformationJobObject.restype = wintypes.BOOL
+    _win.QueryInformationJobObject.argtypes = (
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+    )
+    _win.QueryInformationJobObject.restype = wintypes.BOOL
     _win.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
     _win.AssignProcessToJobObject.restype = wintypes.BOOL
     _win.CloseHandle.argtypes = (wintypes.HANDLE,)
@@ -180,6 +199,23 @@ class WindowsJob:
     def terminate(self):
         if self._handle and not _win.TerminateJobObject(self._handle, 1):
             raise _win_error()
+
+    def wait_empty(self, timeout):
+        """True once no process is left in the job; False if some are after timeout seconds."""
+        deadline = time.monotonic() + timeout
+        info = BASIC_ACCOUNTING() if self._handle else None
+        while self._handle:
+            if not _win.QueryInformationJobObject(
+                self._handle, BASIC_ACCOUNTING_CLASS,
+                ctypes.byref(info), ctypes.sizeof(info), None,
+            ):
+                raise _win_error()
+            if info.ActiveProcesses == 0:
+                break
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.02)
+        return True
 
     def close(self):
         handle, self._handle = self._handle, None

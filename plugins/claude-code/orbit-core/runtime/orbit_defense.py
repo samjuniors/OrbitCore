@@ -49,6 +49,23 @@ def exact_trusted_root(root):
     return False
 
 
+def _folder_ids(root):
+    """Identities of a folder and its parents, the folder itself first.
+
+    One folder can be written several ways (a network or device path on
+    Windows). The file system identity is the same for all of them.
+    """
+    ids = []
+    for folder in (Path(root), *Path(root).parents):
+        try:
+            info = os.stat(folder)
+        except (OSError, ValueError):
+            info = None
+        ids.append((info.st_dev, info.st_ino) if info is not None and info.st_ino
+                   else os.path.normcase(str(folder)))
+    return ids
+
+
 class Defense:
     """Process-local, scope-limited escalation after confirmed policy denials.
 
@@ -74,11 +91,14 @@ class Defense:
         self._lock = threading.Lock()
 
     def mode_for(self, root=None):
-        scope = str(root) if root is not None else None
+        ids = _folder_ids(root) if root is not None and self.host_mode == "GUARDED" else []
         with self._lock:
-            return ("CONTAINED" if self.host_mode == "CONTAINED" or
-                    (scope is not None and scope in self._contained)
-                    else self.host_mode)
+            return self._mode(ids)
+
+    def _mode(self, ids):
+        """Folders inside a contained project are contained too. Needs the lock."""
+        return ("CONTAINED" if self.host_mode == "CONTAINED"
+                or not self._contained.isdisjoint(ids) else self.host_mode)
 
     @staticmethod
     def _safe_recovery(name, args):
@@ -105,11 +125,9 @@ class Defense:
 
     def check(self, name, args, *, root=None):
         """Enforce before invoking any tool handler; returns a HOLD or None."""
-        scope = str(root) if root is not None else None
+        ids = _folder_ids(root) if root is not None and self.host_mode == "GUARDED" else []
         with self._lock:
-            mode = ("CONTAINED" if self.host_mode == "CONTAINED" or
-                    (scope is not None and scope in self._contained)
-                    else self.host_mode)
+            mode = self._mode(ids)
             if mode == "NORMAL":
                 return None
             if mode == "CONTAINED":
@@ -120,15 +138,16 @@ class Defense:
                 # A slug is not project authorization. In GUARDED, require an
                 # existing validated root AND a host-owned root allowlist.
                 # Without both, never access any SQLite memory.
-                if not exact_trusted_root(scope):
+                if not exact_trusted_root(root):
                     return self._hold("HOLD_DEFENSE_GUARDED", mode)
             if name not in EXECUTES_PROJECT_CODE:
                 return None
 
             # A hostile caller cannot place another workspace into containment
             # via an unvalidated or missing root; no global lockout is possible.
-            if scope is None:
+            if not ids:
                 return self._hold("HOLD_DEFENSE_GUARDED", mode)
+            scope = ids[0]
             count = self._denied_exec.get(scope, 0)
             if count == 0 and len(self._denied_exec) >= self._max_scopes:
                 return self._hold("HOLD_DEFENSE_GUARDED", mode)
