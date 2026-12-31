@@ -5,7 +5,7 @@ Thanks for helping improve Orbit Core, a local-first AI workspace orchestrator.
 ## Before you begin
 
 - Review the [README](README.md), [security guidance](SECURITY.md), and [release process](docs/RELEASE-PROCESS.md).
-- Check [existing issues](https://github.com/samjuniors/Orbit-Core/issues) and open a focused proposal before beginning substantial work.
+- Check [existing issues](https://github.com/samjuniors/OrbitCore/issues) and open a focused proposal before beginning substantial work.
 - Keep Orbit Core separate from other projects. Do not introduce external code, models, cloud dependencies, or third-party agents without an explicit rationale, security review and license compatibility check.
 - **License:** Orbit Core is available under the [MIT License](LICENSE). Contributions are submitted for inclusion under MIT; verify that you have the necessary rights and preserve the licenses of any third-party code.
 

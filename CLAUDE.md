@@ -1,6 +1,6 @@
 # Claude Code — Orbit Core MCP
 
-This is **Orbit Core** (`samjuniors/Orbit-Core`), not Orbit Commander, Helm, Aro, Nerve Core, or SamjuniorsOS. Orbit Commander is **paused by owner**; do not resume it.
+This is **Orbit Core** (`samjuniors/OrbitCore`), not Orbit Commander, Helm, Aro, Nerve Core, or SamjuniorsOS. Orbit Commander is **paused by owner**; do not resume it.
 
 1. Read [AGENTS.md](AGENTS.md) for the repository-wide engineering, release, security, and approval rules. They apply here without exception.
 2. Read [docs/AGENT-HANDOFF.md](docs/AGENT-HANDOFF.md) for the canonical **ChatGPT ↔ Claude Code ↔ Codex ↔ Antigravity** continuity contract, dated GitHub snapshot, state-transfer template and one safe next action. Do not read `CHANGELOG.md`, `docs/AGENT-HANDOFF-HISTORY.md` or `docs/NEXT-VERSION-HISTORY.md` whole at session start; open the top section or one dated entry only when the task needs it.

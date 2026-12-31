@@ -61,7 +61,7 @@ def install(changes):
     @staticmethod
     def release(v,pre=False,draft=False,assets=True):
         name="ORBIT-Universal-Setup-v"+v+".zip"
-        base="https://github.com/samjuniors/Orbit-Core/releases/download/v"+v+"/"
+        base="https://github.com/samjuniors/OrbitCore/releases/download/v"+v+"/"
         return {"tag_name":"v"+v,"draft":draft,"prerelease":pre,
                 "assets":[{"name":x,"browser_download_url":base+x}
                           for x in (name,name+".sha256")] if assets else [],
@@ -130,8 +130,8 @@ def install(changes):
 
     def test_published_uninstall_preview_is_read_only_and_apply_scoped(self):
         data=self.archive("0.31.0")
-        info={"version":"0.31.0","zip":"https://github.com/samjuniors/Orbit-Core/asset",
-              "sha":"https://github.com/samjuniors/Orbit-Core/digest",
+        info={"version":"0.31.0","zip":"https://github.com/samjuniors/OrbitCore/asset",
+              "sha":"https://github.com/samjuniors/OrbitCore/digest",
               "url":"https://github.com/samjuniors/Orbit-Core/releases/tag/v0.31.0"}
         def fake_download(url,limit):
             return (hashlib.sha256(data).hexdigest()+"  archive.zip\n").encode() if url==info["sha"] else data
