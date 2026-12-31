@@ -554,6 +554,26 @@ class AutopilotRunnerTests(unittest.TestCase):
             self.assertFalse((logdir / "codex-events.jsonl").read_bytes())
             self.assertTrue((logdir / "codex-stderr.log").is_file())
 
+    def test_prompt_reaches_a_batch_file_worker_whole_and_uninterpreted(self):
+        prompt = "First line\nsecond line & echo changed > made.txt\n%PATH% \"quoted\" ^ | end"
+        for launch, name in ((runner._codex_process, "codex"), (runner._claude_process, "claude")):
+            with self.subTest(worker=name), tempfile.TemporaryDirectory() as folder:
+                work = Path(folder, "work")
+                work.mkdir()
+                echo = Path(folder, "echo.py")
+                echo.write_text("import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())", encoding="utf-8")
+                if os.name == "nt":  # how npm installs these tools
+                    worker = Path(folder, name + ".cmd")
+                    worker.write_text(f'@"{sys.executable}" "{echo}"\r\n', encoding="utf-8")
+                else:
+                    worker = Path(folder, name)
+                    worker.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{echo}"\n', encoding="utf-8")
+                    worker.chmod(0o755)
+                launch(work, prompt, Path(folder), str(worker)).wait(timeout=30)
+                log = Path(folder, name + "-events.jsonl").read_bytes()
+                self.assertEqual(log, prompt.encode("utf-8"))
+                self.assertEqual(list(work.iterdir()), [])
+
     def test_claude_worker_flags_are_edit_only_and_never_bypass(self):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder, "work")
@@ -563,7 +583,8 @@ class AutopilotRunnerTests(unittest.TestCase):
                 spawn.return_value = FakeExited()
                 runner._claude_process(work, "Fixture task", logdir, "claude")
                 argv = spawn.call_args.args[0]
-            self.assertEqual(argv[:3], ["claude", "-p", "Fixture task"])
+            self.assertEqual(argv[:3], ["claude", "-p", "--output-format"])
+            self.assertNotIn("Fixture task", argv)
             self.assertEqual(argv[argv.index("--permission-mode")+1], "acceptEdits")
             self.assertEqual(argv[argv.index("--permission-prompts")+1], "none")
             self.assertNotIn("Bash", argv[argv.index("--allowedTools")+1].split(","))

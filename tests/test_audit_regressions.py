@@ -212,15 +212,36 @@ class PreviewTests(Harness):
         bad = [['python3', '-Sc', 'import os'], ['python3', '-c', '1'], ['node', '-e', '1'], ['node', '--eval', '1'],
                ['node', '--require', 'x.js', 'app.js'], ['node', '--inspect=0.0.0.0:9229', 's.js'],
                ['python3', '-m', 'http.server', '8000', '--bind', '0.0.0.0'],
+               # http.server and a bare --host listen on every interface unless told otherwise.
+               ['python3', '-m', 'http.server', '8000'], ['python3', '-mhttp.server', '8000'],
+               ['python3', '-m', 'http.server', '8000', '--bind', '192.168.1.20'],
+               ['npm', 'run', 'dev', '--', '--host'], ['npm', 'run', 'dev', '--', '--host', '--open'],
                ['npm', 'run', 'dev', '--', '--host', '0.0.0.0'], ['npm', 'run', 'dev', '--script-shell=/tmp/sh'],
                ['./python'], ['bin/node'], ['bash', '-c', 'id']]
         for argv in bad:
             with self.subTest(argv=argv), self.assertRaises(ValueError):
                 orbit_preview.check_command(argv)
-        for argv in (['python3', '-m', 'http.server', '8000'], ['node', 'server.js'], ['npm', 'run', 'dev'],
+        for argv in (['python3', '-m', 'http.server', '8000', '--bind', '127.0.0.1'],
+                     ['python3', '-m', 'http.server', '--bind=localhost', '8000'],
+                     ['npm', 'run', 'dev', '--', '--host', '127.0.0.1'], ['node', 'server.js'], ['npm', 'run', 'dev'],
                      [sys.executable, 'server.py']):
             with self.subTest(argv=argv):
                 self.assertEqual(orbit_preview.check_command(argv), argv)
+
+    def test_batch_file_runtime_refuses_characters_cmd_would_interpret(self):
+        root = self.project('batch')
+        base = {'preview_id': 'batch', 'port': free_port()}
+        with mock.patch.object(orbit_preview.subprocess, 'Popen') as spawn:
+            for launcher in ('npm.cmd', 'NPM.BAT'):
+                with mock.patch.object(orbit_preview.shutil, 'which', return_value='C:\\Program Files (x86)\\nodejs\\' + launcher):
+                    for special in '&|<>^%!"()':
+                        for confirm in (False, True):
+                            with self.subTest(launcher=launcher, special=special, confirm=confirm), self.assertRaises(ValueError):
+                                orbit_preview.start(root, {**base, 'command': ['npm', 'run', 'dev', 'a' + special + 'b'], 'confirm_run': confirm})
+                    self.assertEqual(orbit_preview.start(root, {**base, 'command': ['npm', 'run', 'dev', '--', '--port', '5173']})['status'], 'PREVIEW_ONLY')
+            with mock.patch.object(orbit_preview.shutil, 'which', return_value='/usr/bin/npm'):
+                self.assertEqual(orbit_preview.start(root, {**base, 'command': ['npm', 'run', 'dev', 'a&b']})['status'], 'PREVIEW_ONLY')
+        spawn.assert_not_called()
 
     def test_project_local_executable_named_like_a_runtime_is_refused(self):  # AUD-10
         root = self.project('evil')

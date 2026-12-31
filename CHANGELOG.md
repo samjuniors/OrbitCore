@@ -20,6 +20,16 @@ All notable changes are recorded under [Semantic Versioning](https://semver.org/
 - **Memory tools accept an optional `project_root`.** Outside guarded mode it is only validated, and memories stay per project slug as before. `scripts/migrate_scoped_memory.py` can copy memories to a root for guarded use, after a preview, a confirmation and a backup.
 - **Test-only sandbox prototypes** (`scripts/rad_p2_*`) stay in the repository and are left out of the setup ZIP. Independent security review is still open in [#138](https://github.com/samjuniors/Orbit-Core/issues/138).
 
+### Preview fixes from the Windows test (v0.36 draft)
+
+- **Package-manager arguments on Windows.** `npm`, `pnpm`, `yarn` and some Python shims are batch files that Windows runs through `cmd.exe`. A preview argument with characters that `cmd.exe` interprets could run a second command, although previews promise to run without a shell. Such arguments are now refused. A preview still had to be confirmed first. This affects earlier versions too.
+- The local Autopilot runner passes its prompt to Codex and Claude Code through standard input instead of an argument, for the same reason: with an npm-installed CLI on Windows, only the first line of the prompt arrived.
+- `STOPPED` now means that every process of a Windows preview is gone and its port is free. Before, a server whose launcher had exited could still be running for a moment.
+- Windows previews set `BROWSER=none`, because a browser that a dev server opens would close together with the preview. Not every tool reads it; `docs/LOCAL-PREVIEW.md` says what remains.
+- Windows previews get `USERPROFILE`, `HOMEDRIVE` and `HOMEPATH`, so Python apps can find the home folder.
+- `python -m http.server` needs `--bind 127.0.0.1`, and a bare `--host` is refused. Both listened on every network interface.
+- Guarded mode: a locked project stays locked when its folder is written another way, and so do the folders inside it.
+
 Proposed future changes require separate owner review.
 
 ### Orbit Lite 0.1.5 new icon (2026-12-30)

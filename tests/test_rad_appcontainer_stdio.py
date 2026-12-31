@@ -27,7 +27,7 @@ class AppContainerStdioTests(unittest.TestCase):
             self.port = sock.getsockname()[1]
 
     def call(self, mode, *, defense="NORMAL", profiles="{}"):
-        command = [sys.executable, "-m", "http.server"]
+        command = [sys.executable, "-m", "http.server", "--bind", "127.0.0.1"]
         request = {
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": "orbit_preview_start", "arguments": {

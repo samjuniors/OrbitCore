@@ -460,16 +460,28 @@ def _review_changes(work, allowed_paths, *, expected_head=None):
     return True, paths, "REVIEW_REQUIRED"
 
 
+def _prompt_input(log_dir, prompt):
+    """The prompt as the worker's standard input.
+
+    Not an argument: npm installs codex and claude as .cmd files on Windows,
+    and cmd.exe ends an argument at the first line break and interprets others.
+    """
+    path = log_dir / "prompt.txt"
+    path.write_bytes(prompt.encode("utf-8"))
+    return open(path, "rb")
+
+
 def _codex_process(work, prompt, log_dir, codex_path):
+    stdin = _prompt_input(log_dir, prompt)
     stdout = open(log_dir / "codex-events.jsonl", "xb")
     stderr = open(log_dir / "codex-stderr.log", "xb")
     try:
         command = [
             codex_path, "--ask-for-approval", "never", "exec",
             "--ephemeral", "--json", "--sandbox", "workspace-write",
-            "-C", str(work), prompt,
+            "-C", str(work), "-",
         ]
-        kwargs = {"cwd": str(work), "stdin": subprocess.DEVNULL,
+        kwargs = {"cwd": str(work), "stdin": stdin,
                   "stdout": stdout, "stderr": stderr}
         if os.name == "nt":
             kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
@@ -477,6 +489,7 @@ def _codex_process(work, prompt, log_dir, codex_path):
             kwargs["start_new_session"] = True
         return subprocess.Popen(command, **kwargs)
     finally:
+        stdin.close()
         stdout.close()
         stderr.close()
 
@@ -489,19 +502,19 @@ CLAUDE_WORKER_DENIED = "Bash,WebFetch,WebSearch,Task,Agent,NotebookEdit"
 
 
 def _claude_process(work, prompt, log_dir, claude_path):
+    stdin = _prompt_input(log_dir, prompt)
     stdout = open(log_dir / "claude-events.jsonl", "xb")
     stderr = open(log_dir / "claude-stderr.log", "xb")
     try:
-        # The prompt goes right after -p: the tool-list options are variadic.
         command = [
-            claude_path, "-p", prompt, "--output-format", "stream-json", "--verbose",
+            claude_path, "-p", "--output-format", "stream-json", "--verbose",
             "--permission-mode", "acceptEdits", "--permission-prompts", "none",
             "--allowedTools", CLAUDE_WORKER_TOOLS,
             "--disallowedTools", CLAUDE_WORKER_DENIED,
             "--strict-mcp-config", "--setting-sources", "user",
             "--no-session-persistence",
         ]
-        kwargs = {"cwd": str(work), "stdin": subprocess.DEVNULL,
+        kwargs = {"cwd": str(work), "stdin": stdin,
                   "stdout": stdout, "stderr": stderr}
         if os.name == "nt":
             kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
@@ -509,6 +522,7 @@ def _claude_process(work, prompt, log_dir, claude_path):
             kwargs["start_new_session"] = True
         return subprocess.Popen(command, **kwargs)
     finally:
+        stdin.close()
         stdout.close()
         stderr.close()
 

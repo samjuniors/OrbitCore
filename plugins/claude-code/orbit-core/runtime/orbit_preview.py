@@ -26,13 +26,19 @@ MAX_RUNNING = 3
 NODE_BLOCKED = re.compile(r'^(?:-e|-p|-r|--eval|--print|--require|--import|--loader|--experimental-loader|--inspect(?:-brk|-wait)?(?:=.*)?|--input-type(?:=.*)?)$')
 PYTHON_CLUSTER_C = re.compile(r'^-[A-Za-z]*c[A-Za-z]*$')
 PUBLIC_BIND = re.compile(r'(?:^|[=:\s,])(?:0\.0\.0\.0|\[?::\]?)(?:$|[:/\s,])')
+# Windows runs .cmd and .bat launchers (npm, pnpm, yarn, some python shims)
+# through cmd.exe, which gives these characters a meaning of their own.
+BATCH_SPECIAL = re.compile(r'[&|<>^%!"()\r\n]')
 # Explicitly forward only ordinary process/runtime settings by default.
 # An environment denylist cannot discover secrets called DATABASE_URL, etc.
 SAFE_ENV_NAMES = {'PATH','HOME','USER','USERNAME','SYSTEMROOT','WINDIR','TEMP','TMP',
                   'TMPDIR','LANG','LANGUAGE','TERM','COMSPEC','PATHEXT','APPDATA',
-                  'LOCALAPPDATA','XDG_RUNTIME_DIR','NODE_ENV','VIRTUAL_ENV'}
+                  'LOCALAPPDATA','XDG_RUNTIME_DIR','NODE_ENV','VIRTUAL_ENV',
+                  # Windows spelling of HOME; Path.home() raises without it.
+                  'USERPROFILE','HOMEDRIVE','HOMEPATH'}
 ALLOWED_EXES = {'python', 'python3', 'python.exe', 'python3.exe', 'node', 'node.exe',
                 'npm', 'npm.cmd', 'pnpm', 'pnpm.cmd', 'yarn', 'yarn.cmd', 'bun', 'bun.exe'}
+LOOPBACK = ('127.0.0.1', 'localhost', '::1')
 SESSIONS = {}
 # Both values are captured at host startup: no MCP argument or project file
 # can switch off isolation or supply a different AppContainer profile.
@@ -69,6 +75,23 @@ def check_health(path):
     return path
 
 
+def _loopback_bind(args):
+    for option, value in zip(args, args[1:]):
+        if option in ('--bind', '-b'):
+            return value in LOOPBACK
+    return any(a.startswith('--bind=') and a[7:] in LOOPBACK for a in args)
+
+
+def check_batch_launcher(resolved, args):
+    """Refuse arguments that cmd.exe would interpret when the runtime is a batch file."""
+    if resolved and Path(resolved).suffix.lower() in ('.cmd', '.bat'):
+        # Parentheses are normal in an install path such as "Program Files (x86)".
+        if (any(BATCH_SPECIAL.search(x) for x in args)
+                or BATCH_SPECIAL.search(str(resolved).replace('(', '').replace(')', ''))):
+            raise ValueError('This runtime is a Windows batch file; its arguments cannot contain '
+                             '& | < > ^ % ! " ( ) characters. Put them in the project script instead')
+
+
 def check_command(argv):
     if not isinstance(argv, list) or not 1 <= len(argv) <= 20 or any(
         not isinstance(x, str) or not x or len(x) > 320 or any(ord(c) < 32 for c in x)
@@ -82,10 +105,18 @@ def check_command(argv):
         raise ValueError('Only known local development runtimes are allowed; use IDE terminal for others')
     if any(PUBLIC_BIND.search(x) for x in argv[1:]):
         raise ValueError('Preview must bind to loopback only; wildcard addresses are not approved')
+    for item, following in zip(argv[1:], [*argv[2:], '-']):
+        # Development servers read a bare --host as "every network interface".
+        if item == '--host' and following.startswith('-'):
+            raise ValueError('Preview must bind to loopback only; give --host a loopback address')
     if binary.startswith('python'):
         # Inspect only interpreter options (everything before the script or -m target).
-        for item in argv[1:]:
-            if item == '-m' or not item.startswith('-'):
+        for index, item in enumerate(argv[1:], 1):
+            if item.startswith('-m') or not item.startswith('-'):
+                module = item[2:] or argv[index + 1:index + 2]
+                if module in ('http.server', ['http.server']) and not _loopback_bind(argv[index:]):
+                    raise ValueError('http.server listens on every network interface by default; '
+                                     'add --bind 127.0.0.1')
                 break
             if PYTHON_CLUSTER_C.match(item):
                 raise ValueError('python -c is not an approved preview command')
@@ -167,6 +198,8 @@ def start(root, a):
     port = check_port(a['port'])
     path = check_health(a.get('health_path','/'))
     command = check_command(a['command'])
+    resolved = command[0] if Path(command[0]).is_absolute() else shutil.which(command[0])
+    check_batch_launcher(resolved, command[1:])
     existing = SESSIONS.get(key)
     if existing:
         if existing.get('isolation'):
@@ -180,7 +213,6 @@ def start(root, a):
     isolated_profile, isolation_hold = isolated_profile_for(root)
     if isolation_hold is not None:
         return isolation_hold
-    resolved = command[0] if Path(command[0]).is_absolute() else shutil.which(command[0])
     if not resolved:
         raise ValueError('Runtime not found on PATH: '+command[0])
     inside = Path(resolved).resolve()
@@ -222,6 +254,10 @@ def start(root, a):
             except OSError:
                 return {'status':'HOLD_HOST_PROCESS_BOUNDARY',
                         'notice':'Windows Job Object creation failed; no preview was started.'}
+            # A browser that the dev server opens would join the job and be
+            # closed with the preview, along with the user's other tabs. Many
+            # dev servers read BROWSER=none as "do not open one"; not all do.
+            env.setdefault('BROWSER', 'none')
         # CREATE_SUSPENDED prevents the interpreter from executing even one
         # instruction of project code until job assignment succeeds. Python's
         # Popen closes the primary thread handle; WindowsJob.resume uses a
@@ -356,9 +392,13 @@ def _terminate_session(session):
     if job is not None:
         try:
             job.terminate()
+            proc.wait(timeout=3)
+            # The launcher may have exited long ago; wait for its children too,
+            # so STOPPED means that the port is free again.
+            if not job.wait_empty(timeout=3):
+                raise subprocess.TimeoutExpired('preview process tree', 3)
         finally:
             job.close()
-        proc.wait(timeout=3)
         return
     if proc.poll() is None:
         if os.name == 'nt':

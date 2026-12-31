@@ -10,7 +10,8 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+for _folder in ("scripts", "source/runtime"):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / _folder))
 from rad_p2_preview_ipc import protocol as ipc
 from rad_p2_preview_ipc import winpipe as native
 from rad_p2_preview_ipc import client
