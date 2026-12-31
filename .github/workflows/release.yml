@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   authorize:
-    name: Verify repository owner release authorization
+    name: Verify maintainer release authorization
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -34,22 +34,27 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
           ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
           TRIGGERING_ACTOR: ${{ github.triggering_actor }}
-          REPOSITORY_OWNER: ${{ github.repository_owner }}
+          # The maintainer's GitHub account ID. An ID survives a rename, and it still
+          # names one person when an organization owns the repository.
+          RELEASE_ACCOUNT_ID: '136071252'
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" != 'workflow_dispatch' || "$REF" != 'refs/heads/main' ]]; then
             echo 'Release publication requires a manual dispatch from main.' >&2
             exit 1
           fi
-          if [[ "$ACTOR" != "$REPOSITORY_OWNER" || "$TRIGGERING_ACTOR" != "$REPOSITORY_OWNER" ]]; then
-            echo "Only repository owner $REPOSITORY_OWNER may initiate or rerun release publication." >&2
+          # GitHub gives no ID for the account that reruns, so it must be the
+          # same account that started the run.
+          if [[ -z "$ACTOR" || "$ACTOR_ID" != "$RELEASE_ACCOUNT_ID" || "$TRIGGERING_ACTOR" != "$ACTOR" ]]; then
+            echo "Only the maintainer's account (ID $RELEASE_ACCOUNT_ID) may initiate or rerun release publication." >&2
             exit 1
           fi
   publish:
     name: Test, tag and publish
     needs: authorize
-    if: needs.authorize.result == 'success' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    if: needs.authorize.result == 'success' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor_id == '136071252' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     permissions:
       contents: write

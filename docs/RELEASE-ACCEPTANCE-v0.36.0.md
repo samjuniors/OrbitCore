@@ -23,7 +23,7 @@ The v0.36 plan stopped further adoption work: two rounds reached 1 of 6 unprompt
 
 | Check | Where | Result |
 | --- | --- | --- |
-| Every test module | Linux, Python 3.13.18 | PASS — 1,366 tests, 123 skipped |
+| Every test module | Linux, Python 3.13.18 | PASS — 1,367 tests, 123 skipped |
 | `node --test` on the hook and launcher tests | Linux | PASS — 26/26 |
 | `prepare_release_candidate.py`, `check_release_readiness.py`, `check_version.py --strict-bundle` | Linux | PASS |
 | `build_release.py --verify`, `build_plugin_suite.py --check` | Linux | PASS |
@@ -57,6 +57,7 @@ Run before #258 to #260, so it does not cover them. Real previews with npm and P
 
 | Row | Status | What is left |
 | --- | --- | --- |
+| Repository ownership | OPEN | The owner is moving the repository to an organization. Afterwards check the links, a marketplace install, an update check and that the release workflow accepts the maintainer |
 | #138 independent security review | NOT DONE | Claude wrote part of this code, so its own reading does not count. The sandbox stays off and experimental |
 | #219 Antigravity Autopilot mission | NOT RUN | The owner first removes the Antigravity allow rules, then runs one mission in a normal terminal |
 | #236 signed-in multi-step work in all three hosts | NOT RUN | One Codex run above covers tool calls only |
