@@ -21,7 +21,8 @@ through MCP arguments, SQLite state, project README, skills, or agent messages.
 
 In `GUARDED`, three denied code-execution requests against the *same validated
 canonical project root* also move that root into `CONTAINED` for the process
-lifetime. The number of tracked scopes is capped at 64; saturation never permits
+lifetime. Folders are compared by file system identity, so another spelling of the
+path is contained too, as is every folder inside the root. Its parent folder is not. The number of tracked scopes is capped at 64; saturation never permits
 execution and cannot lock unrelated root-scoped project operations. A malicious request outside
 `ORBIT_TRUSTED_ROOTS` cannot escalate another project. Other roots can continue
 their normal guarded workflows. Containment allows only non-project metadata,
@@ -78,7 +79,7 @@ See `tests/test_rad_defense.py` for adversarial negative tests. This is source
 development in a separate draft branch and needs independent Windows/Linux CI,
 real IDE/host enforcement and owner acceptance before release.
 
-## RAD P1: Windows preview process-tree containment (unreleased)
+## RAD P1: Windows preview process-tree containment (v0.36.0)
 
 The Windows preview manager now creates an anonymous native **Job Object**
 with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, attaches the launched interpreter

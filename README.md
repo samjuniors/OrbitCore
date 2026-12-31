@@ -11,7 +11,7 @@ Orbit connects to the coding environment you already use. It helps turn requirem
 **[Get started](#quick-start) · [Claude Code plugin](#claude-code-install-as-a-plugin) · [How it works](#how-it-works) · [Documentation](#documentation) · [AI agent handoff](docs/AGENT-HANDOFF.md) · [Roadmap](docs/NEXT-VERSION.md) · [Releases](https://github.com/samjuniors/Orbit-Core/releases)**
 
 > [!IMPORTANT]
-> **Publication and safety:** See the [GitHub Releases page](https://github.com/samjuniors/Orbit-Core/releases) for the current published releases, channel tags (stable vs. prerelease), and verified `.sha256` downloads. A prerelease is not a production certification, and a stable-channel label is not a security or production certificate either. Check the individual release notes and [v0.34.0 release acceptance record](docs/RELEASE-ACCEPTANCE-v0.34.0.md) for genuine IDE permissions, installation/rollback, security and cross-device limitations. Orbit does not infer live-host acceptance from green CI.
+> **Publication and safety:** See the [GitHub Releases page](https://github.com/samjuniors/Orbit-Core/releases) for the current published releases, channel tags (stable vs. prerelease), and verified `.sha256` downloads. A prerelease is not a production certification, and a stable-channel label is not a security or production certificate either. Check the individual release notes and [release acceptance records](docs/RELEASE-ACCEPTANCE-v0.36.0.md) for genuine IDE permissions, installation/rollback, security and cross-device limitations. Orbit does not infer live-host acceptance from green CI.
 
 ## Why Orbit Core?
 
@@ -20,7 +20,7 @@ AI coding agents can implement work quickly, but long-running projects still nee
 | The problem | What Orbit Core does |
 | --- | --- |
 | Plans and progress get lost between sessions | Maintains project-scoped task records and checkpoints in local SQLite and supports resume |
-| "Done" may be reported without verification | Records stage-specific evidence and preserves unverified or failed checks as blockers |
+| "Done" may be reported without verification | Holds a task with acceptance criteria open until each one has reported evidence for the current files, or you waive it |
 | Large requests need specialists | Coordinates bounded handoffs to native subagents supplied and authorized by the coding host |
 | Installers can accidentally overwrite user work | Provides preview-first changes, explicit approval and backup-aware setup |
 
@@ -229,7 +229,7 @@ The CI matrix covers Ubuntu with Python **3.10–3.13** and Windows with Python 
 | [Security](SECURITY.md) | Threat boundaries, approval caveats and known gaps |
 | [Roadmap](docs/NEXT-VERSION.md) | M1–M5 implementation and outstanding acceptance gates |
 | [Release and QA checklist](docs/RELEASE-PROCESS.md) | Repeatable checks and automatic publication workflow for every version |
-| [Release acceptance](docs/RELEASE-ACCEPTANCE-v0.34.0.md) | v0.34.0 release evidence and remaining host gates ([v0.32.0](docs/RELEASE-ACCEPTANCE-v0.32.0.md), [v0.31.0](docs/RELEASE-ACCEPTANCE-v0.31.0.md)) |
+| [Release acceptance](docs/RELEASE-ACCEPTANCE-v0.36.0.md) | v0.36.0 evidence and remaining host gates ([v0.34.0](docs/RELEASE-ACCEPTANCE-v0.34.0.md), [v0.32.0](docs/RELEASE-ACCEPTANCE-v0.32.0.md), [v0.31.0](docs/RELEASE-ACCEPTANCE-v0.31.0.md)) |
 | [Changelog](CHANGELOG.md) | Recorded source and release changes |
 
 ## Security and project status

@@ -1,4 +1,4 @@
-# Host hooks (v0.36 draft)
+# Host hooks (v0.36)
 
 Orbit's host hooks help an agent pick up Orbit work that already exists, without the user naming Orbit. They add context only, and every one of them is off until you turn it on. None of them calls an Orbit tool, writes a file or approves anything.
 
@@ -32,7 +32,7 @@ Both run through `hooks/orbit-session-hook.js`. That Node gate checks for the Or
 
 ## Codex
 
-Codex reads Claude-compatible hooks from `hooks.json` in a `.codex` folder: the project's `.codex/hooks.json`, or `~/.codex/hooks.json` for every project. Orbit does not write either file. To opt in, add the `SessionStart` entry below, with the path to `orbit_session_hook.py` in your installed Orbit runtime folder (`~/.orbit-universal/<version>/`). The folder name includes the version, so update the path after an Orbit upgrade.
+Codex reads Claude-compatible hooks from `hooks.json` in a `.codex` folder: the project's `.codex/hooks.json`, or `~/.codex/hooks.json` for every project. Orbit does not write either file. To opt in, add the `SessionStart` entry below, with the path to `orbit_session_hook.py` in your installed Orbit runtime folder (`~/.orbit-universal/<version>/`). The folder name includes the version, so update the path after an Orbit upgrade. On Windows, replace `3.12` in `py -3.12` with a Python version from 3.10 to 3.13 that `py -0` lists; if that version is missing, Codex shows neither the note nor an error.
 
 ```json
 {
