@@ -47,7 +47,8 @@ Always pass the absolute `project_root` and one stable short `project` key.
 |---|---|
 | Start or resume a project | `orbit_project_resume` (`compact=true`, `objective`), `orbit_project_scan` |
 | Multi-step feature, refactor or debug | `orbit_task_plan` per scoped step (`depends_on` for order), `orbit_task_list`; skip Orbit for one-step edits |
-| Review changes | `orbit_task_review`, `orbit_task_scope_check` |
+| Prove a step is done | `acceptance_criteria` on `orbit_task_plan`, then `orbit_task_evidence` for each check that really ran |
+| Review changes | `orbit_task_review`, `orbit_task_scope_check`, `orbit_task_finding` |
 | Autonomous mission | `orbit_autopilot_charter`, `orbit_autopilot_next` (bounded; human approval for sensitive steps) |
 | Inspect progress | `orbit_task_list`, `orbit_build_status` |
 | Pause, stop or hand off | `orbit_project_checkpoint` with evidence and `next_step`; `orbit_task_handoff` |

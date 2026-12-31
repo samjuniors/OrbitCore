@@ -81,7 +81,14 @@ def setup(conn):
         project TEXT NOT NULL, project_root TEXT NOT NULL, task_key TEXT NOT NULL,
         approval_sha256 TEXT NOT NULL,
         PRIMARY KEY(project,project_root,task_key,approval_sha256))''')
+    # HEAD when the current attempt started. A separate table: transfer bundles
+    # require the exact orbit_agent_tasks columns, so that table must not grow.
+    conn.execute('''CREATE TABLE IF NOT EXISTS orbit_task_baselines (
+        project TEXT NOT NULL, project_root TEXT NOT NULL, task_key TEXT NOT NULL,
+        base_commit TEXT NOT NULL,
+        PRIMARY KEY(project,project_root,task_key))''')
     conn.commit()
+    orbit_proof.setup(conn)
 
 
 def text(a, field, limit=1000, minimum=1):
@@ -242,6 +249,7 @@ def _serialize(x):
 
 def plan(conn,a,root):
     project,step,role,goal,reason,paths,deps=spec(a)
+    criteria=orbit_proof.clean_criteria(a.get('acceptance_criteria',[]))
     _resolved_scopes(root,paths)
     current=conn.execute('SELECT * FROM orbit_agent_tasks WHERE project=? AND project_root=? AND task_key=?',
                          (project,str(root),key(a))).fetchone()
@@ -249,20 +257,31 @@ def plan(conn,a,root):
              'goal':goal,'reason':reason,'write_paths':paths,'depends_on':deps}
     if current:
         old=public(current)
-        if all(payload[k]==old[k] for k in payload):
+        saved=[c['criterion'] for c in orbit_proof.load(conn,old)]
+        if all(payload[k]==old[k] for k in payload) and ('acceptance_criteria' not in a or criteria==saved):
             return {'status':'ALREADY_REGISTERED','task':old}
         return {'status':'CONFLICT','message':'Existing task key has a different specification; never overwrite it','task':old}
     if _creates_cycle(conn,project,root,key(a),deps):
         raise ValueError('Dependency cycle: a listed dependency already depends on this task')
     if a.get('confirm_write') is not True:
-        return {'status':'PREVIEW_ONLY','proposed_task':payload,'agent_spawned':False}
+        if criteria:
+            return {'status':'PREVIEW_ONLY','proposed_task':{**payload,'acceptance_criteria':criteria},'agent_spawned':False}
+        return {'status':'PREVIEW_ONLY','proposed_task':payload,'agent_spawned':False,
+                'proof_of_done':'NO_ACCEPTANCE_CRITERIA: add acceptance_criteria so the task cannot be reported done without evidence for each one.'}
     t=utc_now()
     with conn:
         conn.execute('''INSERT INTO orbit_agent_tasks(project,project_root,task_key,step,role,goal,reason,
                        write_paths,depends_on,status,created_at,updated_at)
                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''',
                      (project,str(root),key(a),step,role,goal,reason,_serialize(paths),_serialize(deps),'PLANNED',t,t))
-    return {'status':'PLANNED','task':public(_row(conn,a,root)),'agent_spawned':False}
+        orbit_proof.add_criteria(conn,(project,str(root),key(a)),criteria)
+    return {'status':'PLANNED','task':_with_proof(conn,_row(conn,a,root)),'agent_spawned':False}
+
+
+def _with_proof(conn,row):
+    """Public task record plus its criteria, for tasks that have any."""
+    proof=orbit_proof.summary(conn,row)
+    return {**public(row),'proof_of_done':proof} if proof else public(row)
 
 
 def active_reconciliation(conn,root,project,limit=8):
@@ -274,6 +293,8 @@ def active_reconciliation(conn,root,project,limit=8):
     active=[{'task_key':row['task_key'],'revision':row['revision'],
              'status':row['status'],'host_session':row['host_session'] or None,
              'updated_at':row['updated_at'],
+             'open_criteria':orbit_proof.missing(orbit_proof.summary(
+                 conn,{'project':project,'project_root':str(root),'task_key':row['task_key']})),
              'next':('Inspect the real host agent panel/session before reporting its outcome; do not start a duplicate or release its scope.'
                      if row['status']=='RUNNING' else
                      'Verify that native invocation never started before releasing this reservation.')}
@@ -299,7 +320,7 @@ def read_tasks(conn,a,root):
     params=[a['project'],str(root)]
     if status!='ALL': q+=' AND status=?';params.append(status)
     q+=' ORDER BY created_at DESC,task_key LIMIT ?';params.append(max_results)
-    rows=[public(r) for r in conn.execute(q,params)]
+    rows=[_with_proof(conn,dict(r)) for r in conn.execute(q,params).fetchall()]
     return {'tasks':rows,'count':len(rows),'project':a['project'],'no_host_execution':True,
             'host_reconciliation':active_reconciliation(conn,root,a['project'])}
 
@@ -312,6 +333,8 @@ def _revision(a,old):
 
 
 def _update(conn, old, status, **fields):
+    if status in ('REPORTED_DONE','REVIEW_ACCEPTED'):
+        orbit_proof.require_closed(conn,old)
     sets=['status=?','revision=revision+1','updated_at=?']
     vals=[status,utc_now()]
     for k,v in fields.items():
@@ -467,12 +490,15 @@ def reserve(conn,a,root):
 def started(conn,a,root):
     if a.get('confirm_write') is not True: return {'status':'PREVIEW_ONLY'}
     ref=text(a,'host_session',240,8)
+    base=orbit_write_guard.head_commit(root) or ''
     with conn:
         old=_row(conn,a,root)
         conflict=_revision(a,old)
         if conflict:return conflict
         if old['status']!='RESERVED': raise ValueError('Task must be RESERVED before host confirms execution')
         out=_update(conn,old,'RUNNING',host_session=ref)
+        conn.execute('INSERT OR REPLACE INTO orbit_task_baselines(project,project_root,task_key,base_commit) VALUES(?,?,?,?)',
+                     (old['project'],old['project_root'],old['task_key'],base))
         _mark_latest_attempt(conn,old,'HOST_REPORTED_STARTED',host_session=ref)
     return {'status':'RUNNING_REPORTED','task':public(out),'host_session_verified':False}
 
@@ -539,21 +565,24 @@ def scope_report(assigned,changed):
             'note':'Caller-supplied changed_paths; inspect the actual Git diff independently.'}
 
 
-def _with_file_check(report,root,paths):
-    """Add the write guard's independent file check to a caller-path scope report."""
-    import orbit_write_guard  # local import: orbit_write_guard imports this module
-    files=orbit_write_guard.observe_changes(root,paths)
-    out=dict(report)
-    out['file_check']=files
-    out['allowed']=bool(report['allowed']) and files['clean']
-    return out
+def _with_file_check(conn,task,paths):
+    """Check the caller's paths against the task scope, the real files and git."""
+    scopes=json.loads(task['write_paths'])
+    report=scope_report(scopes,paths)
+    # Tasks started by an earlier Orbit version have no baseline: only their
+    # uncommitted changes can be seen, and file_check.base_commit stays null.
+    base=conn.execute('SELECT base_commit FROM orbit_task_baselines WHERE project=? AND project_root=? AND task_key=?',
+                      (task['project'],task['project_root'],task['task_key'])).fetchone()
+    files=orbit_write_guard.observe_changes(task['project_root'],report['changed_paths'],scopes,
+                                            base['base_commit'] if base else None)
+    return {**report,'file_check':files,'allowed':report['allowed'] and files['clean']}
 
 
 def scope_check(conn,a,root):
     old=_row(conn,a,root)
-    paths=a.get('changed_paths',[])
-    report=scope_report(json.loads(old['write_paths']),paths)
-    return {'task_key':old['task_key'],**_with_file_check(report,root,report['changed_paths'])}
+    out={'task_key':old['task_key'],**_with_file_check(conn,old,a.get('changed_paths',[]))}
+    proof=orbit_proof.summary(conn,old,check_source=True)
+    return {**out,'proof_of_done':proof} if proof else out
 
 
 # A host-reported terminal observation is not independent proof; it is enough
@@ -603,6 +632,22 @@ def reported(conn,a,root):
                     'reason':'COMPLETED host + BLOCKED task needs objective_completed=false, independent evidence, and empty changed_paths.',
                     'host_state_reported':state,'task_revision':old['revision'],
                     'host_status_verified':False,'agent_stopped_by_mcp':False}
+        check=(_with_file_check(conn,old,paths) if outcome=='REPORTED_DONE'
+               else scope_report(json.loads(old['write_paths']),paths))
+        if check.get('file_check',{}).get('unreported_scope_changes'):
+            return {'status':'HOLD_UNREPORTED_CHANGES',
+                    'reason':'Git shows changes inside this task\'s write scope that changed_paths leaves out. Inspect them, then report again with every changed path; a folder entry such as src/ covers the files in it.',
+                    'scope_report':check,'task_revision':old['revision'],'state_written':False,
+                    'host_status_verified':False,'agent_stopped_by_mcp':False}
+        if outcome=='REPORTED_DONE':
+            proof=orbit_proof.summary(conn,old,check_source=True)
+            if proof and proof['open']:
+                return {'status':'HOLD_OPEN_CRITERIA',
+                        'reason':('This task cannot be reported done yet: '+', '.join(orbit_proof.missing(proof))+
+                                  '. Record evidence with orbit_task_evidence and resolve findings with orbit_task_finding. '
+                                  +orbit_proof.NO_WAIVER_NOTE),
+                        'proof_of_done':proof,'task_revision':old['revision'],'state_written':False,
+                        'host_status_verified':False,'agent_stopped_by_mcp':False}
         if a.get('confirm_write') is not True:
             return {'status':'PREVIEW_ONLY','proposed_status':outcome,
                     'host_state_reported':state,'host_status_verified':False,
@@ -617,9 +662,6 @@ def reported(conn,a,root):
         out=_update(conn,old,outcome,evidence=evidence,
                     changed_paths=_serialize(paths),note=note)
         _mark_latest_attempt(conn,old,'HOST_REPORTED_'+outcome)
-    check=scope_report(json.loads(old['write_paths']),paths)
-    if outcome=='REPORTED_DONE':
-        check=_with_file_check(check,root,paths)
     return {'status':outcome,'task':public(out),'scope_report':check,
             'host_state_reported':state,'host_status_verified':False,
             'agent_stopped_by_mcp':False,'verification':'HOST_REPORTED_NOT_ATTESTED',
@@ -641,13 +683,22 @@ def review(conn,a,root):
         if verdict=='ACCEPT' and not scope['allowed']:
             raise ValueError('Cannot accept scope violations; inspect, revert or explicitly re-plan first')
         if verdict=='ACCEPT':
-            files=_with_file_check(scope,root,changed)['file_check']
+            files=_with_file_check(conn,old,changed)['file_check']
             if files['git_problem']:
                 raise ValueError('Cannot accept: the git check of the project could not complete ('+files['git_problem']+
                                  '); run the review in a git worktree with git available, then try again')
             if not files['clean']:
                 raise ValueError('Cannot accept: the task file check is not clean or Git inspection was unavailable; '
                                  'inspect and resolve the file check before accepting')
+            proof=orbit_proof.summary(conn,old,check_source=True)
+            if proof and proof['open']:
+                raise ValueError('Cannot accept: open acceptance criteria ('+', '.join(orbit_proof.missing(proof))+
+                                 '); record fresh evidence, resolve the findings or send the task back with REWORK')
         out=_update(conn,old,'REVIEW_ACCEPTED' if verdict=='ACCEPT' else 'REWORK',review_evidence=evidence)
-    return {'status':out['status'],'task':public(out),'verification':'REVIEWER_REPORTED_ONLY',
+    return {'status':out['status'],'task':_with_proof(conn,out),'verification':'REVIEWER_REPORTED_ONLY',
             'git_merge_performed':False,'warning':'Human/host confirmation and real diff/test inspection are required; the MCP does not attest to evidence.'}
+
+
+# At the end because both modules import this one.
+import orbit_proof  # noqa: E402
+import orbit_write_guard  # noqa: E402

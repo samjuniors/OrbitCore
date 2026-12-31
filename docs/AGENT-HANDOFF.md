@@ -4,7 +4,15 @@
 
 ## Current snapshot
 
-### 2026-12-31 — open PR clean-up (owner request)
+### 2026-12-31 — v0.36.0 candidate in a new repository
+
+- **This repository, samjuniors/OrbitCore, replaces samjuniors/Orbit-Core**, which GitHub has locked. Files, commit texts and dates are the same. Author metadata was normalized in a few commits of 2026-12-08, so commits after that have new hashes: hashes and issue or PR numbers in older notes belong to the previous repository. Its version tags are not here. #1 to #5 below are pull requests here.
+- Branch `release/v0.36.0-candidate` (#5) holds `main` plus #1 (new address), #2 (write guard, second half), #3 (proof of done) and #4 (Windows test fixes). `VERSION` 0.36.0, `NEXT_VERSION` 0.37.0, 61 MCP tools. NOT merged, NOT tagged, NOT published.
+- **Merge order matters.** Claude Code marketplace users install the plugin from `main`. Merge the candidate as a whole, not #1 to #4 one by one, so that the version moves together with the code.
+- Evidence and open rows: [RELEASE-ACCEPTANCE-v0.36.0.md](RELEASE-ACCEPTANCE-v0.36.0.md). Scope: [NEXT-VERSION.md](NEXT-VERSION.md).
+- Next: owner reviews the open rows, then decides on merge and publication separately.
+
+### 2026-12-31 — open PR clean-up in the previous repository (owner request)
 
 - The owner asked on 2026-12-31 to finish and close the open PRs one by one. Verify live state before relying on this list.
 - #251 is CLOSED (2026-12-31, by owner approval, on the effective-tool evidence below). Lines below that call it open are older.
@@ -12,20 +20,6 @@
 - #240 host hooks: the owner decided on 2026-12-31 that the `SessionStart` resume note is **off by default**. See [HOST-HOOKS.md](HOST-HOOKS.md). Interactive Claude Code, Codex and Antigravity runs are still NOT RUN.
 - RAD #136, #137, #139, #140 and #143–#147 are replaced by one combined change, PR #257, merged on 2026-12-31 as `0c265b2`. The nine drafts are closed unmerged and their branches are kept. The manual Windows isolation harness passed all 25 checks in one configuration (`registryRead`), twice, on build 26300. Guarded mode and the isolated preview are off by default, and the isolated preview still requests no capabilities and shows no page. Independent security review is NOT DONE; #138 stays open. CLAUDE.md's release hold still applies: nothing here authorizes a release.
 - #255 (Orbit Lite icon, 0.1.5): the owner lifted the 2026-12-30 hold on 2026-12-31. Lines below that call it on hold are older.
-
-### 2026-12-30 — live reconciliation (Orbit Lite 0.1.4 live; 0.1.5 icon PR on hold), Orbit Lite lines updated 2026-12-31
-
-- Canonical public repository reverified: [samjuniors/Orbit-Core](https://github.com/samjuniors/Orbit-Core), repository id 1433883357, default branch main. Live main ref is `80671d5486dd6a7614fed0b6f68943c773df85c0`. Main push CI [#52641674155](https://github.com/samjuniors/Orbit-Core/actions/runs/52641674155) completed successfully. Repository is not archived; connected GitHub permissions include push/admin.
-- Latest release inventory rechecked through the GitHub releases API: v0.35.2 remains the latest prerelease (2026-12-26); v0.34.0 remains latest stable. v0.35.1 is historical/superseded, not a pending publication candidate. Do not promote v0.35.2 to stable without the outstanding host/security evidence.
-- Live open PR search returned 14 PRs: #255, #250, #240, #241, #245, and RAD drafts #136, #137, #139, #140, #143–#147. Open issue search returned 14 issues: #251, #242, #236, #138, #92, #91, #90, #188, #72, #219, #237, #235, #234, #233. Branch search returned 28 names with continuation cursor; branch inventory is not exhaustive.
-- Orbit Lite PR #254 [README restore / 0.1.4](https://github.com/samjuniors/Orbit-Core/pull/254) is CLOSED/MERGED. Main `plugins/claude-code/orbit-lite/.claude-plugin/plugin.json` verifies version 0.1.4. Exact PR-head workflow [#52640377404](https://github.com/samjuniors/Orbit-Core/actions/runs/52640377404) and main push workflow [#52641674155](https://github.com/samjuniors/Orbit-Core/actions/runs/52641674155) completed successfully. PR #254 restores README text after directory refusal; its author-reported full unit suite and strict checks are in the PR body. **0.1.4 is live in the directory:** the owner reported on 2026-12-30 that the portal check passed and the version went live, and on 2026-12-31 the directory copy installed in the owner's Claude account was version 0.1.4 and identical to `plugins/claude-code/orbit-lite` at `80671d5`.
-- Security issue [#251](https://github.com/samjuniors/Orbit-Core/issues/251) remains OPEN, but live main now has the static least-privilege repair merged: PR #252 restored explicit tool lists on the seven agents that had lost them; PR #253 only removed a misleading design-tool string; PR #254 restored the README paragraph and raised the bundle to 0.1.4. Direct inspection of all 15 main-branch agent files confirms 7 read-only agents have `Read, Grep, Glob`; the writer has `Read, Grep, Glob, Edit, Write`; and 7 implementation agents have `Read, Grep, Glob, Edit, Bash, Write`. `tests/test_plugin_suite.py` contains `test_orbit_lite_agents_keep_tool_allowlists`. PR #252 reports a 1,150-test suite and strict validation PASS.
-- Effective-tool evidence for #251 (2026-12-31, Linux cloud session, Claude Code 2.1.358, installed 0.1.4 copy): (a) all 15 agents were started against a local stand-in for the model API with a stub MCP server connected, and the tools offered were 7 read-only agents `Read, Grep, Glob`; writer `Read, Grep, Glob, Edit, Write`; 7 implementation agents `Read, Edit, Write, Bash`. No agent was offered web, Agent or MCP tools, although the parent session had them. (b) Signed in with a real model, `orbit-research-agent` and `orbit-backend-agent` reported the same tools about themselves, plus the harness's own `SubagentHandback`. `Grep` and `Glob` are listed for the implementation agents but were not offered as separate tools. Limits: 13 agents were not run with a real model, no forbidden call was attempted, and Windows was not tested. #251 stays OPEN for the owner to decide.
-- PR #255 [Orbit Lite icon / 0.1.5](https://github.com/samjuniors/Orbit-Core/pull/255) is OPEN/DRAFT, head `7576f664dcfc34e13564d654d74cb16e58fae41d`, mergeable=true, base main. Exact-head workflow [#52648781346](https://github.com/samjuniors/Orbit-Core/actions/runs/52648781346) completed successfully. Diff is limited to icon, manifest version 0.1.5 and changelog. **HOLD by owner decision (2026-12-30):** the icon ships with the next real Orbit Lite change, so that users don't get a second update for an icon alone. The 0.1.4 listing is no longer what it waits for. Do not merge based only on CI.
-- PR #250 handoff branch head `0287638c394156b28b090801d47754295c0fa687`; exact-head workflow [#52341210152](https://github.com/samjuniors/Orbit-Core/actions/runs/52341210152) is now completed SUCCESS (correcting the earlier queued status). On 2026-12-31 GitHub reports it mergeable but behind main (base `187e6bf...` versus `80671d5...`), and it edits the same handoff files as this branch. Do not merge it; this branch replaces its snapshot. Its v0.35.1 superseded note is now in [RELEASE-ACCEPTANCE-v0.35.1.md](RELEASE-ACCEPTANCE-v0.35.1.md). #240/#241/#245 remain open drafts; RAD #136–#147 remain HOLD.
-- Public research checked 2026-12-30: current Claude Code subagent docs describe per-agent tool restrictions and inherited parent permission rules; Google Antigravity changelog/docs describe plugin hook/command review, manual trust confirmation and distinct native/portable hook surfaces. Orbit should never automate plugin trust confirmation. Sources: [Claude Code subagents](https://code.claude.com/docs/en/sub-agents), [Antigravity changelog](https://antigravity.google/docs/changelog/?tab=cli), [Antigravity hooks](https://antigravity.google/docs/hooks/?tab=cli). These vendor docs do not substitute for signed-in host tests.
-- No suitable connected local execution checkout or signed-in host was available in the 2026-12-30 run. No effective-tool test, portal scan, Windows UAC/fresh-profile test, .orbit/SQLite inspection or three-host mission is claimed from that run. Orbit ChatGPT plugin connector is not exposed; GitHub and Notion integrations were used. No merge, release, installation, deployment, paid spend or host permission change occurred. Orbit Commander remains paused.
-- Next: owner decides whether the evidence above closes #251 or a Windows check comes first; retain the static allowlist regression test. Keep #255 draft until the next real Orbit Lite change. Owner decides whether to close stale PR #250; preserve release and RAD holds.
 
 ## 1. Source of truth and handoff limits
 
@@ -78,7 +72,7 @@ Keep one **current handoff per workstream**, linked from the active draft PR or 
 ```text
 ORBIT CORE HANDOFF — YYYY-MM-DD HH:MM timezone
 From agent/host:                 To agent/host:
-Project: samjuniors/Orbit-Core (never another product)
+Project: samjuniors/OrbitCore (never another product)
 Objective and scope:
 Branch / base / full HEAD SHA:
 Open PR(s) / issue(s):
@@ -101,7 +95,7 @@ Handoff saved where / receiving agent verification result:
 
 ## 5. Ready-to-use resume prompt
 
-> You are continuing **Orbit Core** only, repository https://github.com/samjuniors/Orbit-Core. First read AGENTS.md, docs/AGENT-HANDOFF.md, the current task PR and its exact-head acceptance record, plus the Orbit Core Notion decisions hub. Compare current GitHub branch/commit/CI with the handoff snapshot, then inspect local .orbit/SQLite checkpoint **only if connected and authorized**. Report discrepancies and verified vs not-verified work. Preserve uncommitted work, credentials and host permissions; do not touch paused Orbit Commander or other repositories. Continue the smallest approved next action on a draft branch, add regression evidence and update the handoff for the next ChatGPT/Claude Code switch. Never merge, install or release without explicit owner permission.
+> You are continuing **Orbit Core** only, repository https://github.com/samjuniors/OrbitCore. First read AGENTS.md, docs/AGENT-HANDOFF.md, the current task PR and its exact-head acceptance record, plus the Orbit Core Notion decisions hub. Compare current GitHub branch/commit/CI with the handoff snapshot, then inspect local .orbit/SQLite checkpoint **only if connected and authorized**. Report discrepancies and verified vs not-verified work. Preserve uncommitted work, credentials and host permissions; do not touch paused Orbit Commander or other repositories. Continue the smallest approved next action on a draft branch, add regression evidence and update the handoff for the next ChatGPT/Claude Code switch. Never merge, install or release without explicit owner permission.
 
 ## 6. Updating the handoff itself
 

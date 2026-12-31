@@ -1,4 +1,9 @@
-"""Opt-in Claude Code PreToolUse hook: deny file edits outside the active Orbit task.
+"""Opt-in PreToolUse hook: deny file edits outside the active Orbit task.
+
+Serves Claude Code (Write, Edit, MultiEdit, NotebookEdit) and Codex
+(apply_patch, whose patch text arrives as tool_input.command). Both hosts read
+the same deny output.
+
 
 Only acts while a task is RESERVED or RUNNING for the project. Opens the Orbit
 database read-only and never creates it. On any internal error it makes no
@@ -20,31 +25,45 @@ import orbit_write_guard
 MAX_INPUT_BYTES = 256 * 1024
 
 
-def _target(payload):
+PATCH_FILE_HEADERS = ("*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: ")
+
+
+def _targets(payload):
+    """Every file one edit call would touch."""
+    tool = payload.get("tool_name")
     tool_input = payload.get("tool_input")
     if not isinstance(tool_input, dict):
-        return None
-    for field in ("file_path", "notebook_path"):
-        value = tool_input.get(field)
-        if isinstance(value, str) and value:
-            return value
-    return None
+        return []
+    if tool == "apply_patch":
+        patch = tool_input.get("command")
+        if not isinstance(patch, str):
+            return []
+        # Added and removed patch lines start with + or -, so file content that
+        # looks like a header is not mistaken for one.
+        lines = [line.rstrip() for line in patch.split("\n")]
+        return [line[len(header):] for line in lines for header in PATCH_FILE_HEADERS
+                if line.startswith(header)]
+    if tool in orbit_write_guard.EDIT_TOOLS:
+        for field in ("file_path", "notebook_path"):
+            value = tool_input.get(field)
+            if isinstance(value, str) and value:
+                return [value]
+    return []
 
 
 def decision(payload, conn):
     """Return the hook's stdout object, or None for no decision."""
     if not isinstance(payload, dict) or payload.get("hook_event_name") != "PreToolUse":
         return None
-    if payload.get("tool_name") not in orbit_write_guard.EDIT_TOOLS:
-        return None
-    reason = orbit_write_guard.decide_write(conn, payload.get("cwd"), _target(payload))
-    if reason is None:
-        return None
-    return {"hookSpecificOutput": {
-        "hookEventName": "PreToolUse",
-        "permissionDecision": "deny",
-        "permissionDecisionReason": reason,
-    }}
+    for target in _targets(payload):
+        reason = orbit_write_guard.decide_write(conn, payload.get("cwd"), target)
+        if reason is not None:
+            return {"hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            }}
+    return None
 
 
 def _open_readonly():

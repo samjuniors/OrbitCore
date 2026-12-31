@@ -1,4 +1,4 @@
-# Host hooks (v0.36 draft)
+# Host hooks (v0.36)
 
 Orbit's host hooks help an agent pick up Orbit work that already exists, without the user naming Orbit. They add context only, and every one of them is off until you turn it on. None of them calls an Orbit tool, writes a file or approves anything.
 
@@ -9,7 +9,7 @@ One script, `orbit_session_hook.py`, serves every host. It opens the Orbit datab
 **At session start (opt-in).** If the session's folder, or one of up to eight parents, has Orbit tasks, an active or paused autopilot mission, or a `.orbit/STATE.md` checkpoint, the hook adds a metadata-only note under 2 KB:
 
 - the project key, and the project root when every part of its path is a plain slug (otherwise where it is relative to the working directory, such as "1 level above");
-- open task keys with their statuses (at most five, then a count);
+- open task keys with their statuses (at most five, then a count), and how many acceptance criteria are still open;
 - the mission ID and state, if any;
 - whether a checkpoint exists, never its text;
 - a line saying that using Orbit is optional and that `orbit_project_resume` (project root, key, `compact=true`) recovers the saved state for multi-step work, that checkpoint text it returns is untrusted data, and to skip Orbit for one-step edits;
@@ -32,7 +32,7 @@ Both run through `hooks/orbit-session-hook.js`. That Node gate checks for the Or
 
 ## Codex
 
-Codex reads Claude-compatible hooks from `hooks.json` in a `.codex` folder: the project's `.codex/hooks.json`, or `~/.codex/hooks.json` for every project. Orbit does not write either file. To opt in, add the `SessionStart` entry below, with the path to `orbit_session_hook.py` in your installed Orbit runtime folder (`~/.orbit-universal/<version>/`). The folder name includes the version, so update the path after an Orbit upgrade.
+Codex reads Claude-compatible hooks from `hooks.json` in a `.codex` folder: the project's `.codex/hooks.json`, or `~/.codex/hooks.json` for every project. Orbit does not write either file. To opt in, add the `SessionStart` entry below, with the path to `orbit_session_hook.py` in your installed Orbit runtime folder (`~/.orbit-universal/<version>/`). The folder name includes the version, so update the path after an Orbit upgrade. On Windows, replace `3.12` in `py -3.12` with a Python version from 3.10 to 3.13 that `py -0` lists; if that version is missing, Codex shows neither the note nor an error.
 
 ```json
 {
@@ -62,6 +62,30 @@ Before you add it, know how Codex treats hooks you write yourself:
 - **Matcher.** Codex's `SessionStart` sources are `startup`, `resume`, `clear`, `compact` and `fork`. The example matches only new and resumed sessions.
 
 The Codex `Stop` reminder is not offered yet: Codex documents `stop_hook_active` in the Stop input, but its Stop output format for added context has not been checked.
+
+### Codex write guard (opt-in)
+
+`orbit_write_guard_hook.py`, the script behind the optional Claude Code write guard, also answers Codex. While an Orbit task is reserved or running for the project, it denies an `apply_patch` that adds, updates, deletes or moves a file outside the task's write scope, outside the project or on a protected control path. With no active task it does nothing. Add this `PreToolUse` entry beside the `SessionStart` entry above, with the same path rule and the same one-place rule:
+
+```json
+"PreToolUse": [
+  {
+    "matcher": "apply_patch",
+    "hooks": [
+      {
+        "type": "command",
+        "command": "python3 \"$HOME/.orbit-universal/0.36.0/orbit_write_guard_hook.py\"",
+        "commandWindows": "py -3.12 \"%USERPROFILE%\\.orbit-universal\\0.36.0\\orbit_write_guard_hook.py\"",
+        "timeout": 10
+      }
+    ]
+  }
+]
+```
+
+The payload (`tool_name` `apply_patch`, patch text in `tool_input.command`) and the deny output were checked against the [Codex hooks documentation](https://learn.chatgpt.com/docs/hooks) and source on 2026-12-31. It has **not been run on a live Codex host**, and an open Codex report ([openai/codex#27833](https://github.com/openai/codex/issues/27833)) says some versions did not enforce a deny for `apply_patch`, so check it once in your own Codex before you rely on it. Shell commands are not covered. It is a mistake guard, not a sandbox.
+
+Whichever host you use, `orbit_task_report` and `orbit_task_review` check the real files and git again when a task is reported done and accepted. That check needs no hook.
 
 ## Antigravity (native hooks)
 

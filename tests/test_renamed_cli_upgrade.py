@@ -40,7 +40,7 @@ class RenamedCliUpgradeTests(unittest.TestCase):
         self.old = (root / "tests/fixtures/v0251-renamed-orbit-cli-crlf.bin").read_bytes()
 
     def test_exact_renamed_v0251_windows_cli_is_recognized(self):
-        self.assertIn(b"samjuniors/Orbit-Core", self.current)
+        self.assertIn(b"samjuniors/OrbitCore", self.current)
         self.assertNotIn(b"samjuniors/Orbit-Core-MCP", self.current)
         self.assertEqual(hashlib.sha256(self.old).hexdigest(), RENAMED_V0251_CRLF_SHA256)
         self.assertIn(RENAMED_V0251_CRLF_SHA256, installer.OLD_STOCK_SHA256)

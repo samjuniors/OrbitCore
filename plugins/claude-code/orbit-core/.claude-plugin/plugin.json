@@ -1,19 +1,19 @@
 {
   "name": "orbit-core",
-  "version": "0.35.2",
+  "version": "0.36.0",
   "displayName": "Orbit Core",
   "description": "Orbit Core local workflow, MCP and specialist agents",
   "author": {
     "name": "Samjuniors",
     "url": "https://github.com/samjuniors"
   },
-  "homepage": "https://github.com/samjuniors/Orbit-Core",
-  "repository": "https://github.com/samjuniors/Orbit-Core",
+  "homepage": "https://github.com/samjuniors/OrbitCore",
+  "repository": "https://github.com/samjuniors/OrbitCore",
   "license": "MIT",
   "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/samjuniors/Orbit-Core/blob/main/plugins/claude-code/orbit-core/README.md",
-  "supportUrl": "https://github.com/samjuniors/Orbit-Core/issues",
-  "privacyPolicyUrl": "https://github.com/samjuniors/Orbit-Core/blob/main/PRIVACY.md",
+  "documentationUrl": "https://github.com/samjuniors/OrbitCore/blob/main/plugins/claude-code/orbit-core/README.md",
+  "supportUrl": "https://github.com/samjuniors/OrbitCore/issues",
+  "privacyPolicyUrl": "https://github.com/samjuniors/OrbitCore/blob/main/PRIVACY.md",
   "network": {
     "hosts": [
       "api.github.com"

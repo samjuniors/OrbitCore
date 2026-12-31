@@ -2,23 +2,9 @@
 
 All notable changes are recorded under [Semantic Versioning](https://semver.org/).
 
+> Orbit Core moved to [samjuniors/OrbitCore](https://github.com/samjuniors/OrbitCore) on 2026-12-31. Links to `samjuniors/Orbit-Core` in entries up to 0.35.2 belong to the previous repository, which is not available at the moment. Issue and pull request numbers there and here are not the same.
+
 ## [Unreleased] - future development
-
-### Host hooks (v0.36 draft)
-
-- **Resume note at session start (Claude Code, off by default).** `hooks/optional/orbit-session-note.hooks.json` adds a `SessionStart` hook that you can turn on. It checks whether the current folder or one of its parents already has Orbit state: open tasks, an active or paused autopilot mission, or a `.orbit/STATE.md` checkpoint. If so, it adds a short note (under 2 KB) containing only slug-validated project/task/mission keys, enumerated statuses, counts, a checkpoint-present flag and a safe project-location hint, and says that `orbit_project_resume` recovers the saved state if Orbit is used, which stays optional. It never includes checkpoint free text, task goals or other repository-controlled natural language. Projects without Orbit state get nothing. It opens the database read-only, never creates it, never reads source files and never edits `CLAUDE.md`.
-- **Evidence reminder at stop (optional).** `hooks/optional/orbit-stop-reminder.hooks.json` adds a `Stop` hook. When this project still has a `RESERVED` or `RUNNING` task as the agent finishes, it adds one reminder to record the outcome with `orbit_task_report` or say why the task stays open. It never blocks and fires once per stop (`stop_hook_active`). Not loaded unless you opt in.
-- **Codex and Antigravity.** The same `orbit_session_hook.py` answers Codex `SessionStart` hooks (same payload and `additionalContext` output as Claude Code) and Antigravity native `SessionStart` and `Stop` hooks (`injectSteps`; `decision: "continue"` once, skipped when `continuationActive`). Neither host is configured automatically; `docs/HOST-HOOKS.md` has the config to copy. The Codex `Stop` reminder is not included because its output format is unverified. Antigravity's portable Agent Plugins 1.1.0 `hooks.json` format (App v2.39.0 and later) is a different contract and is not supported.
-- **The session-start note carries metadata only.** It shows slug-checked project, task and mission keys, enumerated statuses, counts and whether a checkpoint exists, and never checkpoint free text such as `Next step` or `Blockers`, because no character filter can neutralize a plain-language instruction. The project path is shown only when every part is a slug, otherwise as a position relative to the working directory. The agent reads checkpoint detail through `orbit_project_resume`, which labels it untrusted. The "unverified" line is a label, not a security boundary; adversarial tests cover plain-language and marked-up injection in both host formats, malformed, undecodable and oversized checkpoints, duplicate markers and hostile folder names, plus Antigravity re-entry (identical bounded `SessionStart` notes, at most one `Stop` continuation). `docs/HOST-HOOKS.md` covers Codex hook trust review, trusted-project loading and duplicate layers, Antigravity history persistence, and which hosts have been run live (only headless Claude Code, through the adoption test).
-- **Adoption measurement.** `scripts/measure_adoption.py` runs headless Claude Code scenarios against a disposable project and counts Orbit tool calls per run, so the v0.36 adoption target (at least 4 of 6 multi-step runs register work unprompted; opt-out and one-step edits stay at 0) can be checked on a signed-in machine. It needs a signed-in `claude` CLI and is not run in CI.
-
-### Preview containment and guarded mode (v0.36 draft)
-
-- **Windows previews now stop completely.** A preview started by Orbit on Windows runs in a private Job Object, so stopping it, or Orbit exiting, also ends every process it started. If Windows refuses the Job Object, the preview does not start. Set `ORBIT_PREVIEW_KEEP_ALIVE=1` in the host environment to keep the old behavior. This controls process lifetime only; it is not a sandbox.
-- **Guarded mode (off by default).** `ORBIT_DEFENSE_MODE=GUARDED` in the host environment makes Orbit refuse to start previews and browser QA. Three refused attempts for one project lock that project until the host restarts. In this mode saved memories are kept per exact project root listed in `ORBIT_TRUSTED_ROOTS`, and project resume returns only those. An unknown mode value locks everything. No MCP call can change the mode.
-- **Isolated Windows preview (off by default, not usable yet).** `ORBIT_PREVIEW_ISOLATION=appcontainer-required` starts the preview command in a Windows LPAC sandbox that the host set up beforehand, checks the sandbox, and then stops it with `HOLD_OS_ISOLATION_ENDPOINT_UNVERIFIED`. It never shows a page and never falls back to a normal process.
-- **Memory tools accept an optional `project_root`.** Outside guarded mode it is only validated, and memories stay per project slug as before. `scripts/migrate_scoped_memory.py` can copy memories to a root for guarded use, after a preview, a confirmation and a backup.
-- **Test-only sandbox prototypes** (`scripts/rad_p2_*`) stay in the repository and are left out of the setup ZIP. Independent security review is still open in [#138](https://github.com/samjuniors/Orbit-Core/issues/138).
 
 Proposed future changes require separate owner review.
 
@@ -53,6 +39,46 @@ Proposed future changes require separate owner review.
 ### Funding (2026-11-08)
 
 - Added a GitHub Sponsors funding configuration for `samjuniors` and an optional README support section. This documentation-only patch does not change runtime, package versions, tests or releases.
+
+## [0.36.0] — Proof of done (2026-12-31)
+
+### Highlights
+
+- **A task can no longer be called done on an agent's word alone.** Plan a task with `acceptance_criteria` and each one needs passing evidence before Orbit records the task as done or accepted: the command, its exit code, the SHA-256 of its output and the commit it ran on. If the task's files change after the check, the criterion opens again. Review findings attach to a criterion and keep the task open until they are resolved. ([#3](https://github.com/samjuniors/OrbitCore/pull/3))
+- **Only you can waive a criterion**, with a reason, by running `orbit_proof.py --waive` in a terminal and typing a confirmation. No MCP tool can waive.
+- **Reporting a task done now compares git with the report**, including commits made since the task started. Changes inside the task's write scope that the report leaves out hold it, and committing a change no longer hides it from the protected-path check. ([#2](https://github.com/samjuniors/OrbitCore/pull/2))
+- **Resume shows what is missing.** `orbit_project_resume` and `orbit_task_list` name the open criteria of each task.
+- **Host hooks, all off by default.** A session-start note says that a project has saved Orbit state, and a stop reminder asks for the outcome of a task that is still open. Both work for Claude Code and Antigravity's native hooks; Codex has the session-start note. The write guard now also answers Codex `apply_patch` edits. [HOST-HOOKS.md](https://github.com/samjuniors/OrbitCore/blob/main/docs/HOST-HOOKS.md) has the entries to copy. The notes carry keys, statuses and counts only, never text from the repository.
+- **Windows previews stop with everything they started,** also when Orbit exits or crashes, and `STOPPED` means the port is free. If Windows refuses the Job Object this needs, the preview does not start. Set `ORBIT_PREVIEW_KEEP_ALIVE=1` in the host environment to keep the old behavior. ([#4](https://github.com/samjuniors/OrbitCore/pull/4))
+- **Security fix for Windows previews.** `npm`, `pnpm`, `yarn` and some Python shims are batch files that Windows runs through `cmd.exe`, so a preview argument with certain characters could run a second command. Such arguments are now refused. A preview still had to be confirmed first. Earlier versions are affected. ([#4](https://github.com/samjuniors/OrbitCore/pull/4))
+- **Experimental and off by default:** guarded mode (`ORBIT_DEFENSE_MODE=GUARDED`) refuses previews and browser QA and keeps saved memories per trusted project root. `ORBIT_PREVIEW_ISOLATION=appcontainer-required` starts a preview in a Windows sandbox only to check it, then stops it; it cannot show a page yet.
+
+### Install and upgrade
+
+- Download `ORBIT-Universal-Setup-v0.36.0.zip` and its `.sha256` from [GitHub Releases](https://github.com/samjuniors/OrbitCore/releases), check the checksum, then run setup. Setup previews changes and asks before writing.
+- **Orbit Core has a new address, [samjuniors/OrbitCore](https://github.com/samjuniors/OrbitCore).** Installed versions up to 0.35.2 keep asking the previous one, so they will not find this release by themselves. Update once by hand; your local project memory is kept.
+- Claude Code marketplace users: run `/plugin marketplace remove orbit-core`, then `/plugin marketplace add samjuniors/OrbitCore` and `/plugin install orbit-core@orbit-core`, and restart Claude Code.
+- Claude Desktop users: install `ORBIT-Claude-Desktop-v0.36.0.mcpb`.
+- Python 3.10 to 3.13, as before. Coming from v0.34.0, read the 0.34.1 to 0.35.2 entries of the [changelog](https://github.com/samjuniors/OrbitCore/blob/main/CHANGELOG.md) too.
+
+### Compatibility
+
+- **61 MCP tools** (adds `orbit_task_evidence` and `orbit_task_finding`). `orbit_task_plan` gains the optional `acceptance_criteria`, and the memory tools accept an optional `project_root`. Tasks and callers without criteria work as before.
+- The database gains three tables on first use; existing tables are not changed. A database written by v0.35.2 is part of the upgrade tests. Tasks started before the upgrade can still be finished; only their uncommitted changes are compared.
+- New answers from `orbit_task_report`: `HOLD_UNREPORTED_CHANGES` and `HOLD_OPEN_CRITERIA`. Both write nothing.
+- An older Orbit reads the upgraded database but does not enforce criteria. A project transfer carries criteria and open findings, never evidence or waivers.
+- CI rehearses upgrades from 16 earlier versions, v0.24.1 to v0.35.2, and checks that customized files, `AGENTS.md`, `.orbit/STATE.md` and the database are preserved.
+- `python -m http.server` previews need `--bind 127.0.0.1`, and a bare `--host` is refused, because both listen on every network interface.
+
+### Known limitations
+
+- **A dev server that opens a browser on Windows.** If no browser was running, that browser closes with the preview, including tabs opened since. Orbit sets `BROWSER=none`, which many tools respect but not all; turn off the tool's own open option. [LOCAL-PREVIEW.md](https://github.com/samjuniors/OrbitCore/blob/main/docs/LOCAL-PREVIEW.md) lists what stopping does not reach.
+- **Evidence is what the agent reports.** Orbit does not run the checks. A waiver needs a person at a terminal, but Orbit cannot prove who typed. Files that git ignores are not covered.
+- The local Autopilot runner does not take tasks with acceptance criteria yet.
+- The write guard hooks are mistake guards, not sandboxes: shell commands and package scripts can still write files. The Codex and Antigravity hooks follow each host's documentation and have not been run on a live host.
+- **Agents rarely pick Orbit up on their own.** In the last adoption test, 1 of 6 multi-step Claude Code runs did. Name Orbit in your request or run `/orbit-core:orbit <task>`.
+- The Windows sandbox has had no independent security review.
+- Not tested on live signed-in hosts: a full Antigravity Autopilot mission, the Antigravity permission check, multi-step runs in all three hosts, the learning, specialist and security workflows, a second Windows account or UAC and a fresh Windows profile. The [acceptance record](https://github.com/samjuniors/OrbitCore/blob/main/docs/RELEASE-ACCEPTANCE-v0.36.0.md) has the state of each.
 
 ## [0.35.2] — Patch (2026-12-25)
 

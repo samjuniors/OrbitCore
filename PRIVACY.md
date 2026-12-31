@@ -62,4 +62,4 @@ Material changes to Orbit Core's data handling will be reflected in this documen
 
 ## 8. Contact
 
-For privacy questions or security reports, contact contact@samjuniors.com or open an issue at https://github.com/samjuniors/Orbit-Core/issues.
+For privacy questions or security reports, contact contact@samjuniors.com or open an issue at https://github.com/samjuniors/OrbitCore/issues.

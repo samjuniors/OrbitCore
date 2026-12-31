@@ -2,7 +2,12 @@
 
 This checks static configuration only. It does not tag, publish, or approve a release.
 """
+import os
 from pathlib import Path
+import re
+import shutil
+import subprocess
+import textwrap
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,20 +94,44 @@ class ReleaseAssetManifestTests(unittest.TestCase):
         self.assertNotIn("github.event_name == 'push'", workflow)
         self.assertIn('if [[ "$GITHUB_EVENT_NAME" != \'workflow_dispatch\' || "$GITHUB_REF" != \'refs/heads/main\' ]]', workflow)
 
-    def test_release_publication_requires_repository_owner_for_dispatch_and_rerun(self):
+    def test_only_the_maintainer_account_can_publish_or_rerun(self):
+        account = "github.actor_id == '136071252' && github.triggering_actor == github.actor"
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        recovery = (ROOT / ".github/workflows/recover-release.yml").read_text(encoding="utf-8")
         self.assertIn("permissions: {}", workflow)
         self.assertIn("  authorize:", workflow)
         self.assertIn("    permissions: {}", workflow)
         self.assertIn("ACTOR: ${{ github.actor }}", workflow)
+        self.assertIn("ACTOR_ID: ${{ github.actor_id }}", workflow)
         self.assertIn("TRIGGERING_ACTOR: ${{ github.triggering_actor }}", workflow)
-        self.assertIn("REPOSITORY_OWNER: ${{ github.repository_owner }}", workflow)
-        self.assertIn('if [[ "$ACTOR" != "$REPOSITORY_OWNER" || "$TRIGGERING_ACTOR" != "$REPOSITORY_OWNER" ]]', workflow)
+        # An organization can own the repository, so its owner is not a person.
+        self.assertNotIn("repository_owner", workflow)
         self.assertIn("    needs: authorize", workflow)
-        self.assertIn("github.actor == github.repository_owner", workflow)
-        self.assertIn("github.triggering_actor == github.repository_owner", workflow)
+        self.assertRegex(workflow, r"\n    if: needs\.authorize\.result == 'success' && [^\n]*" + re.escape(account) + r"\n")
+        self.assertRegex(recovery, r"\n    if: github\.ref == 'refs/heads/main' && " + re.escape(account) + r"\n")
         self.assertIn("    permissions:\n      contents: write", workflow)
         self.assertNotIn("permissions:\n  contents: write", workflow)
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "needs bash, as the release runner has")
+    def test_authorization_script_accepts_one_account_only(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        block = re.search(r"Require owner dispatch and rerun\n.*?\n        run: \|\n((?:          [^\n]*\n)+)", workflow, re.S)
+        account = re.search(r"RELEASE_ACCOUNT_ID: '(\d+)'", workflow).group(1)
+        good = {"EVENT_NAME": "workflow_dispatch", "REF": "refs/heads/main", "ACTOR": "maintainer",
+                "ACTOR_ID": account, "TRIGGERING_ACTOR": "maintainer", "RELEASE_ACCOUNT_ID": account}
+        cases = [({}, 0),
+                 ({"ACTOR_ID": "1"}, 1),  # someone else, also when they took over the name
+                 ({"ACTOR_ID": ""}, 1),
+                 ({"TRIGGERING_ACTOR": "member"}, 1),
+                 ({"TRIGGERING_ACTOR": ""}, 1),
+                 ({"ACTOR": "", "TRIGGERING_ACTOR": ""}, 1),
+                 ({"REF": "refs/heads/other"}, 1),
+                 ({"EVENT_NAME": "push"}, 1)]
+        for change, expected in cases:
+            with self.subTest(change=change):
+                done = subprocess.run(["bash", "-c", textwrap.dedent(block.group(1))],
+                                      env={"PATH": os.environ["PATH"], **good, **change}, capture_output=True)
+                self.assertEqual(done.returncode, expected, done.stderr)
 
     def test_publishing_requires_extracted_candidate_smoke_before_tag(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")

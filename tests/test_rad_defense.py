@@ -369,7 +369,7 @@ class RADGuardTests(unittest.TestCase):
                     defense=orbit_defense.Defense("GUARDED"))
 
     def test_mcp_wire_response_is_bounded_and_no_tool_is_added(self):
-        self.assertEqual(len(orbit_mcp.TOOLS), 59)
+        self.assertEqual(len(orbit_mcp.TOOLS), 61)
         # A future code-executing tool must not silently be absent from the
         # independent denial policy when the MCP annotation set changes.
         self.assertEqual(orbit_defense.EXECUTES_PROJECT_CODE,
@@ -391,6 +391,48 @@ class RADGuardTests(unittest.TestCase):
                          response["result"]["content"][0]["text"])
         self.assertNotIn(str(self.root),
                          response["result"]["content"][0]["text"])
+
+
+class ContainedFolderIdentityTests(unittest.TestCase):
+    """A contained project stays contained however its folder is written."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / "locked"
+        (self.root / "inner").mkdir(parents=True)
+        (self.root.parent / "other").mkdir()
+        self.defense = orbit_defense.Defense("GUARDED", threshold=2)
+
+    def lock(self, *spellings):
+        for spelling in spellings:
+            out = self.defense.check("orbit_preview_start", {}, root=spelling)
+        self.assertEqual(out["status"], "HOLD_DEFENSE_CONTAINED")
+
+    def test_folders_inside_are_contained_and_siblings_are_not(self):
+        self.lock(self.root, self.root)
+        self.assertEqual(self.defense.mode_for(self.root / "inner"), "CONTAINED")
+        self.assertIsNotNone(self.defense.check("orbit_project_scan", {}, root=self.root / "inner"))
+        self.assertEqual(self.defense.mode_for(self.root.parent / "other"), "GUARDED")
+        self.assertEqual(self.defense.mode_for(self.root.parent), "GUARDED")
+
+    def test_another_name_for_the_same_folder_is_contained(self):
+        alias = self.root.parent / "alias"
+        try:
+            alias.symlink_to(self.root, target_is_directory=True)
+        except OSError:
+            self.skipTest("symlink creation not permitted")
+        self.lock(self.root, alias)  # both names count toward the limit
+        self.assertEqual(self.defense.mode_for(alias), "CONTAINED")
+
+    @unittest.skipUnless(os.name == "nt", "Windows path spellings")
+    def test_device_and_network_spellings_are_contained(self):
+        self.lock(self.root, self.root)
+        drive, rest = str(self.root)[0], str(self.root)[3:]
+        self.assertEqual(self.defense.mode_for(Path("\\\\?\\" + str(self.root))), "CONTAINED")
+        share = Path(f"\\\\localhost\\{drive}$\\{rest}")
+        if share.is_dir():  # needs an administrator token
+            self.assertEqual(self.defense.mode_for(share), "CONTAINED")
 
 
 if __name__ == "__main__":

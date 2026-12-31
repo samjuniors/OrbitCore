@@ -39,6 +39,7 @@ import orbit_autopilot
 import orbit_claude_lifecycle
 import orbit_swarm_integrity
 import orbit_portable
+import orbit_proof
 import orbit_pulse
 import orbit_improvement
 import orbit_agent_factory
@@ -53,7 +54,7 @@ except ImportError:  # pragma: no cover - packaged import guard
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '0.35.2'
+VERSION = '0.36.0'
 MAX_REQUEST_BYTES = 128 * 1024
 MAX_STATE_BYTES = 24000
 SUPPORTED_PROTOCOLS = ('2025-11-25', '2025-06-18', '2025-03-26')
@@ -640,6 +641,9 @@ def compact_resume(conn, root, project, a, *, windows_requested_root=None):
     if a.get('pulse') is True:
         offer('project_pulse',orbit_pulse.summarize(conn,root,project,checkpoint))
     offer('checkpoint',checkpoint)
+    unproven=orbit_proof.open_tasks(conn,root,project)
+    if unproven:
+        offer('open_acceptance_criteria',unproven)
 
     saved=orbit_intake.status(conn,root,{'project':project})
     if saved.get('status')=='APPROVED':
@@ -726,7 +730,7 @@ TOOLS = [
     {'name':'orbit_project_checkpoint','description':'Preview or revision-guarded checkpoint update, without overwriting non-Orbit state.', 'inputSchema':schema({'project_root':string(2000),'project':string(80),'milestone':string(250),'gate':string(250),'last_step':string(350),'last_result':{'type':'string','enum':['PASS','FAIL','NOT_RUN','IN_PROGRESS','BLOCKED']},'evidence':string(1400),'next_step':string(350),'blockers':string(1000),'expected_revision':{'type':'string','maxLength':64},'confirm_write':{'type':'boolean'}},['project_root','project','milestone','gate','last_step','last_result','evidence','next_step'])},
     {'name':'orbit_gate_evaluate','description':'Evaluate caller-supplied criteria (not independent test verification).','inputSchema':schema({'checks':{'type':'array','minItems':1,'items':{'type':'object'}}},['checks'])},
     # Product Kit-inspired native task ledger; no Git actions, model spawning or implicit approvals.
-    {'name':'orbit_task_plan','description':'For multi-step or multi-file feature/refactor/debug work, call with confirm_write=false for a read-only PREVIEW_ONLY proposal; only call again with confirm_write=true after explicit user approval. Track accepted tasks with orbit_task_list. Does NOT launch agents.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'step':string(100),'role':{'type':'string','enum':sorted(orbit_tasks.ROLES)},'goal':string(1500),'reason':string(500),'write_paths':{'type':'array','maxItems':24,'items':{'type':'string'}},'depends_on':{'type':'array','maxItems':8,'items':{'type':'string'}},'confirm_write':{'type':'boolean'}},['project_root','project','task_key','step','role','goal','reason'])},
+    {'name':'orbit_task_plan','description':'For multi-step or multi-file feature/refactor/debug work, call with confirm_write=false for a read-only PREVIEW_ONLY proposal; only call again with confirm_write=true after explicit user approval. Give each task acceptance_criteria: short checkable statements that each need passing evidence before the task can be reported done. Track accepted tasks with orbit_task_list. Does NOT launch agents.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'step':string(100),'role':{'type':'string','enum':sorted(orbit_tasks.ROLES)},'goal':string(1500),'reason':string(500),'write_paths':{'type':'array','maxItems':24,'items':{'type':'string'}},'depends_on':{'type':'array','maxItems':8,'items':{'type':'string'}},'acceptance_criteria':{'type':'array','maxItems':orbit_proof.MAX_CRITERIA,'items':string(orbit_proof.MAX_CRITERION_CHARS)},'confirm_write':{'type':'boolean'}},['project_root','project','task_key','step','role','goal','reason'])},
     {'name':'orbit_native_coordination_preview',
      'description':'v0.30 read-only orchestration bridge between proposed specialist DAGs, registered tasks, independent review and reserved host-native handoffs. No tasks, agents, models, installs, approvals or Git changes are performed.',
      'inputSchema':schema({
@@ -762,7 +766,9 @@ TOOLS = [
     {'name':'orbit_task_started','description':'Mark RESERVED task RUNNING only AFTER the authorized host confirms an actual subagent invocation and returns its reference. Does not invoke host.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'expected_revision':{'type':'integer','minimum':1},'host_session':string(240),'confirm_write':{'type':'boolean'}},['project_root','project','task_key','expected_revision','host_session'])},
     {'name':'orbit_task_release','description':'Release a caller-confirmed unstarted slot only with matching host_invocation_outcome; unknown state or returned session holds for reconciliation. No native agent stopped or host permission authenticated.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'expected_revision':{'type':'integer','minimum':1},'reason':string(500),'reason_code':{'type':'string','enum':sorted(orbit_tasks.RELEASE_REASONS)},'host_invocation_outcome':{'type':'string','enum':sorted(orbit_tasks.HOST_INVOCATION_OUTCOMES)},'confirm_write':{'type':'boolean'}},['project_root','project','task_key','expected_revision','reason'])},
     {'name':'orbit_task_scope_check','description':'Check caller-supplied changed file paths against registered writable scope; independently inspect Git diff.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'changed_paths':{'type':'array','maxItems':60,'items':{'type':'string'}}},['project_root','project','task_key','changed_paths'])},
-    {'name':'orbit_task_report','description':'Record an observed terminal native-agent outcome only after checking exact host session and terminal state. UNKNOWN/RUNNING leaves task on HOLD. BLOCKED with host COMPLETED requires objective_completed=false and no reported changed paths; real host outcome remains caller-reported. Does not stop agents.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'expected_revision':{'type':'integer','minimum':1},'outcome':{'type':'string','enum':['REPORTED_DONE','FAILED','BLOCKED','CANCELLED']},'evidence':string(1600),'observed_host_session':string(240),'host_state':{'type':'string','enum':sorted(orbit_tasks.HOST_STATES)},'changed_paths':{'type':'array','maxItems':60,'items':{'type':'string'}},'objective_completed':{'type':'boolean'},'confirm_write':{'type':'boolean'}},['project_root','project','task_key','expected_revision','outcome','evidence'])},
+    {'name':'orbit_task_report','description':'Record an observed terminal native-agent outcome only after checking exact host session and terminal state. UNKNOWN/RUNNING leaves task on HOLD. BLOCKED with host COMPLETED requires objective_completed=false and no reported changed paths; real host outcome remains caller-reported. REPORTED_DONE holds when git shows changes in the task scope that changed_paths leaves out, or while an acceptance criterion is open. Does not stop agents.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'expected_revision':{'type':'integer','minimum':1},'outcome':{'type':'string','enum':['REPORTED_DONE','FAILED','BLOCKED','CANCELLED']},'evidence':string(1600),'observed_host_session':string(240),'host_state':{'type':'string','enum':sorted(orbit_tasks.HOST_STATES)},'changed_paths':{'type':'array','maxItems':60,'items':{'type':'string'}},'objective_completed':{'type':'boolean'},'confirm_write':{'type':'boolean'}},['project_root','project','task_key','expected_revision','outcome','evidence'])},
+    {'name':'orbit_task_evidence','description':'Record the one evidence record of an acceptance criterion after really running its check: command, exit code, SHA-256 of the full output and the commit checked out. Only exit code 0 closes the criterion, and only while the task files stay unchanged. Caller-reported; Orbit does not run the command.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'expected_revision':{'type':'integer','minimum':1},'criterion_id':string(8),'command':string(500),'exit_code':{'type':'integer'},'output_sha256':string(64),'commit':string(64),'confirm_write':{'type':'boolean'}},['project_root','project','task_key','expected_revision','criterion_id','command','exit_code','output_sha256','commit'])},
+    {'name':'orbit_task_finding','description':'Attach a review finding to an acceptance criterion (action add, with criterion_id) or record how an open finding was fixed (action resolve, with finding_id). An open finding keeps the task from being reported done or accepted. Waiving is for the owner in a terminal; no tool can waive.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'expected_revision':{'type':'integer','minimum':1},'action':{'type':'string','enum':['add','resolve']},'criterion_id':string(8),'finding_id':string(8),'text':string(500),'confirm_write':{'type':'boolean'}},['project_root','project','task_key','expected_revision','action','text'])},
     {'name':'orbit_task_review','description':'Record separately inspected review result; never merge Git or independently attest evidence.','inputSchema':schema({'project_root':string(2000),'project':string(80),'task_key':string(80),'expected_revision':{'type':'integer','minimum':1},'verdict':{'type':'string','enum':['ACCEPT','REWORK']},'review_evidence':string(1600),'confirm_write':{'type':'boolean'}},['project_root','project','task_key','expected_revision','verdict','review_evidence'])},
 ]
 TOOLS += [
@@ -1477,7 +1483,8 @@ def execute(conn, name, a, *, defense=None):
         handlers = {'orbit_task_handoff':orbit_delegation.handoff,'orbit_task_plan':orbit_tasks.plan,'orbit_task_list':orbit_tasks.read_tasks,
                     'orbit_task_reserve':orbit_tasks.reserve,'orbit_task_started':orbit_tasks.started,
                     'orbit_task_release':orbit_tasks.release,'orbit_task_scope_check':orbit_tasks.scope_check,
-                    'orbit_task_report':orbit_tasks.reported,'orbit_task_review':orbit_tasks.review}
+                    'orbit_task_report':orbit_tasks.reported,'orbit_task_review':orbit_tasks.review,
+                    'orbit_task_evidence':orbit_proof.record_evidence,'orbit_task_finding':orbit_proof.finding}
         if name in handlers: return handlers[name](conn,a,root)
     raise ValueError('Unsupported tool')
 

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
-VERSION = '0.35.2'
+VERSION = '0.36.0'
 SERVER = "orbit-core-native"
 HOSTS = ("antigravity", "codex", "claude-code", "vscode")
 SCOPES = ("machine", "project")
@@ -106,6 +106,10 @@ OLD_STOCK_SHA256 = {
     'bdc655181cab355f3269f1691b2c492b124dd42261c19dce53413b10c091483f',  # frontend, CRLF
     '08c46fda5443aa0a8a92c334bc8a3ca2fa23ad618f3c55391f86aa2905f8a3c9',  # qa, LF
     '5c0295bb6ed7c7ec33ce2d352323d2d4133a20e71568be30e2dc635b09379403',  # qa, CRLF
+    # v0.32.0 to v0.35.2 shipped one identical updater, which asks the previous
+    # repository address. Without these two an upgrade refuses to replace it.
+    '766526526f1a6a1c2a88a724fd2bd200eddb27c7bd25be7b6b122ff2323b529a',  # orbit_cli.py, LF
+    '48ba4384769c609a5bfc4e319d6be49f064860f139bf4b8ee14ea926ff9ca359',  # orbit_cli.py, CRLF
     # Published v0.26.0-v0.30.0 immutable release updater/GUI stock bytes.
     # Include official ZIP LF and exact Windows CRLF forms. Only full SHA256
     # matches permit backup-first replacement; any owner edit still blocks.
@@ -544,7 +548,7 @@ def plan(project: str|Path|None=None, hosts=HOSTS, scope='project') -> list[Chan
     runtime=runtime_folder()
     if any(p.is_symlink() for p in [runtime,runtime.parent]):raise SetupError('Runtime directory is a symlink')
     changes=[]
-    for name in ['orbit_mcp.py','orbit_tasks.py','orbit_project_audit.py','orbit_source_audit.py','orbit_source_key.py','orbit_windows_key.py','orbit_findings.py','orbit_readiness.py','orbit_capabilities.py','orbit_skill_plan.py','orbit_preview.py','orbit_browser.py','orbit_browser_cdp.py','orbit_build.py','orbit_intake.py','orbit_decisions.py','orbit_updates.py','orbit_evidence.py','orbit_delegation.py','orbit_portable.py','orbit_swarm.py','orbit_swarm_draft.py','orbit_delivery.py','orbit_swarm_host.py','orbit_native_coordination.py','orbit_swarm_integrity.py','orbit_pulse.py','orbit_learning.py','orbit_specialists.py','orbit_improvement.py','orbit_agent_factory.py','orbit_team_builder.py','orbit_team_events.py','orbit_security_review.py','orbit_autopilot.py','orbit_autopilot_runner.py','orbit_claude_lifecycle.py','orbit_claude_hook.py','orbit_write_guard.py','orbit_write_guard_hook.py','orbit_session_context.py','orbit_session_hook.py','orbit_defense.py','orbit_windows_job.py','orbit_appcontainer.py','orbit_windows_fs.py','orbit_posix_fs.py']:
+    for name in ['orbit_mcp.py','orbit_tasks.py','orbit_proof.py','orbit_project_audit.py','orbit_source_audit.py','orbit_source_key.py','orbit_windows_key.py','orbit_findings.py','orbit_readiness.py','orbit_capabilities.py','orbit_skill_plan.py','orbit_preview.py','orbit_browser.py','orbit_browser_cdp.py','orbit_build.py','orbit_intake.py','orbit_decisions.py','orbit_updates.py','orbit_evidence.py','orbit_delegation.py','orbit_portable.py','orbit_swarm.py','orbit_swarm_draft.py','orbit_delivery.py','orbit_swarm_host.py','orbit_native_coordination.py','orbit_swarm_integrity.py','orbit_pulse.py','orbit_learning.py','orbit_specialists.py','orbit_improvement.py','orbit_agent_factory.py','orbit_team_builder.py','orbit_team_events.py','orbit_security_review.py','orbit_autopilot.py','orbit_autopilot_runner.py','orbit_claude_lifecycle.py','orbit_claude_hook.py','orbit_write_guard.py','orbit_write_guard_hook.py','orbit_session_context.py','orbit_session_hook.py','orbit_defense.py','orbit_windows_job.py','orbit_appcontainer.py','orbit_windows_fs.py','orbit_posix_fs.py']:
         p=src/'runtime'/name
         same_or_create(changes,runtime/name,p.read_bytes(),None,'Shared Orbit stdio MCP runtime')
     def add_references(dest: Path, boundary: Path) -> None:

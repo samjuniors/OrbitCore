@@ -1,17 +1,17 @@
 # Orbit Core
 
-[![CI](https://github.com/samjuniors/Orbit-Core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/samjuniors/Orbit-Core/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/samjuniors/Orbit-Core?include_prereleases&label=published%20release)](https://github.com/samjuniors/Orbit-Core/releases)
-[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB)](https://github.com/samjuniors/Orbit-Core/actions)
+[![CI](https://github.com/samjuniors/OrbitCore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/samjuniors/OrbitCore/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/samjuniors/OrbitCore?include_prereleases&label=published%20release)](https://github.com/samjuniors/OrbitCore/releases)
+[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB)](https://github.com/samjuniors/OrbitCore/actions)
 
 **A local-first project orchestrator for AI-assisted software development.**
 
 Orbit connects to the coding environment you already use. It helps turn requirements into an approved plan, coordinate specialist work, track progress, retain concise project context, and resume from the last checkpoint—without replacing your IDE or choosing an external model for you.
 
-**[Get started](#quick-start) · [Claude Code plugin](#claude-code-install-as-a-plugin) · [How it works](#how-it-works) · [Documentation](#documentation) · [AI agent handoff](docs/AGENT-HANDOFF.md) · [Roadmap](docs/NEXT-VERSION.md) · [Releases](https://github.com/samjuniors/Orbit-Core/releases)**
+**[Get started](#quick-start) · [Claude Code plugin](#claude-code-install-as-a-plugin) · [How it works](#how-it-works) · [Documentation](#documentation) · [AI agent handoff](docs/AGENT-HANDOFF.md) · [Roadmap](docs/NEXT-VERSION.md) · [Releases](https://github.com/samjuniors/OrbitCore/releases)**
 
 > [!IMPORTANT]
-> **Publication and safety:** See the [GitHub Releases page](https://github.com/samjuniors/Orbit-Core/releases) for the current published releases, channel tags (stable vs. prerelease), and verified `.sha256` downloads. A prerelease is not a production certification, and a stable-channel label is not a security or production certificate either. Check the individual release notes and [v0.34.0 release acceptance record](docs/RELEASE-ACCEPTANCE-v0.34.0.md) for genuine IDE permissions, installation/rollback, security and cross-device limitations. Orbit does not infer live-host acceptance from green CI.
+> **Publication and safety:** See the [GitHub Releases page](https://github.com/samjuniors/OrbitCore/releases) for the current published releases, channel tags (stable vs. prerelease), and verified `.sha256` downloads. A prerelease is not a production certification, and a stable-channel label is not a security or production certificate either. Check the individual release notes and [release acceptance records](docs/RELEASE-ACCEPTANCE-v0.36.0.md) for genuine IDE permissions, installation/rollback, security and cross-device limitations. Orbit does not infer live-host acceptance from green CI.
 
 ## Why Orbit Core?
 
@@ -20,7 +20,7 @@ AI coding agents can implement work quickly, but long-running projects still nee
 | The problem | What Orbit Core does |
 | --- | --- |
 | Plans and progress get lost between sessions | Maintains project-scoped task records and checkpoints in local SQLite and supports resume |
-| "Done" may be reported without verification | Records stage-specific evidence and preserves unverified or failed checks as blockers |
+| "Done" may be reported without verification | Holds a task with acceptance criteria open until each one has reported evidence for the current files, or you waive it |
 | Large requests need specialists | Coordinates bounded handoffs to native subagents supplied and authorized by the coding host |
 | Installers can accidentally overwrite user work | Provides preview-first changes, explicit approval and backup-aware setup |
 
@@ -45,11 +45,11 @@ Orbit does **not** provide its own LLM, silently install AI providers, launch ba
 ## Quick start
 
 > [!TIP]
-> **Using Claude Code?** The quickest path is one command: `/plugin install orbit-core --marketplace samjuniors/Orbit-Core`. See [Claude Code: install as a plugin](#claude-code-install-as-a-plugin).
+> **Using Claude Code?** The quickest path is one command: `/plugin install orbit-core --marketplace samjuniors/OrbitCore`. See [Claude Code: install as a plugin](#claude-code-install-as-a-plugin).
 
 ### One Universal Setup for your coding hosts
 
-**Recommended for most users:** Download the latest **published** `ORBIT-Universal-Setup-vX.Y.Z.zip` and its `.sha256` file from **[GitHub Releases](https://github.com/samjuniors/Orbit-Core/releases)**. Verify the ZIP checksum, extract it and open **`Orbit Setup.cmd`** (Windows) or **`python3 orbit_setup.py`** (macOS/Linux). Select one or more supported hosts, choose **This computer** or **One project**, review the exact file changes, then approve. Restart your IDE and verify that the Orbit MCP actually connects.
+**Recommended for most users:** Download the latest **published** `ORBIT-Universal-Setup-vX.Y.Z.zip` and its `.sha256` file from **[GitHub Releases](https://github.com/samjuniors/OrbitCore/releases)**. Verify the ZIP checksum, extract it and open **`Orbit Setup.cmd`** (Windows) or **`python3 orbit_setup.py`** (macOS/Linux). Select one or more supported hosts, choose **This computer** or **One project**, review the exact file changes, then approve. Restart your IDE and verify that the Orbit MCP actually connects.
 
 This one package can configure **Antigravity, Codex, Claude Code and VS Code** together. It does not install those coding applications or their models. **Claude Desktop** uses its separately published `.mcpb` extension and is not silently installed by the Universal Setup.
 
@@ -60,13 +60,13 @@ This one package can configure **Antigravity, Codex, Claude Code and VS Code** t
 In Claude Code (2.1.275 or later), install Orbit Core straight from this repository, no ZIP needed:
 
 ```text
-/plugin install orbit-core --marketplace samjuniors/Orbit-Core
+/plugin install orbit-core --marketplace samjuniors/OrbitCore
 ```
 
 On older versions, add the marketplace first, then install:
 
 ```text
-/plugin marketplace add samjuniors/Orbit-Core
+/plugin marketplace add samjuniors/OrbitCore
 /plugin install orbit-core@orbit-core
 ```
 
@@ -110,7 +110,7 @@ If PowerShell's local-script policy blocks `Orbit.ps1`, use `py -3.12 .\orbit_cl
 & "$HOME\.orbit-universal\bin\orbit.cmd" update --channel candidate --hosts antigravity codex --apply
 ```
 
-- `stable` is the **default** published release channel; `candidate` explicitly opts into published prereleases. Always check [GitHub Releases](https://github.com/samjuniors/Orbit-Core/releases) for the live stable and prerelease versions. The updater will not silently downgrade an installed newer prerelease. From v0.32.0, a stable-channel `--check` against a newer installed prerelease just reports the older release and changes nothing. **v0.31.0 installs only:** that check can instead show a downgrade-block error, still with no changes; use `--channel candidate` to check your prerelease track.
+- `stable` is the **default** published release channel; `candidate` explicitly opts into published prereleases. Always check [GitHub Releases](https://github.com/samjuniors/OrbitCore/releases) for the live stable and prerelease versions. The updater will not silently downgrade an installed newer prerelease. From v0.32.0, a stable-channel `--check` against a newer installed prerelease just reports the older release and changes nothing. **v0.31.0 installs only:** that check can instead show a downgrade-block error, still with no changes; use `--channel candidate` to check your prerelease track.
 - `--check` reads release metadata only. Without `--apply`, the update CLI verifies a package but does **not execute** downloaded installer code. It does **not** show the precise target-file change plan until the selected release installer runs; for that plan without writing files, run the verified ZIP's `orbit_setup.py install` or `update` **without** `--apply`.
 - `--apply` runs the selected checksum-verified published installer and makes only the selected host/scope changes with backup/customization guards. Save work first; restart the host IDE afterward and check the actual MCP response. GitHub checksums verify published bytes, **not independent publisher signing**.
 
@@ -229,7 +229,7 @@ The CI matrix covers Ubuntu with Python **3.10–3.13** and Windows with Python 
 | [Security](SECURITY.md) | Threat boundaries, approval caveats and known gaps |
 | [Roadmap](docs/NEXT-VERSION.md) | M1–M5 implementation and outstanding acceptance gates |
 | [Release and QA checklist](docs/RELEASE-PROCESS.md) | Repeatable checks and automatic publication workflow for every version |
-| [Release acceptance](docs/RELEASE-ACCEPTANCE-v0.34.0.md) | v0.34.0 release evidence and remaining host gates ([v0.32.0](docs/RELEASE-ACCEPTANCE-v0.32.0.md), [v0.31.0](docs/RELEASE-ACCEPTANCE-v0.31.0.md)) |
+| [Release acceptance](docs/RELEASE-ACCEPTANCE-v0.36.0.md) | v0.36.0 evidence and remaining host gates ([v0.34.0](docs/RELEASE-ACCEPTANCE-v0.34.0.md), [v0.32.0](docs/RELEASE-ACCEPTANCE-v0.32.0.md), [v0.31.0](docs/RELEASE-ACCEPTANCE-v0.31.0.md)) |
 | [Changelog](CHANGELOG.md) | Recorded source and release changes |
 
 ## Security and project status
@@ -250,7 +250,7 @@ Sponsorship is optional. You can also help by reporting reproducible bugs, impro
 
 For contribution workflow and project compatibility expectations, read [CONTRIBUTING.md](CONTRIBUTING.md). Orbit Core is open source under the [MIT License](LICENSE); preserve the copyright and permission notice when redistributing.
 
-Bugs, feature proposals and implementation discussions belong in [GitHub Issues](https://github.com/samjuniors/Orbit-Core/issues). For proposed changes, open an issue first, keep the patch scoped, include tests and explain how behavior was verified. Consult [the release process](docs/RELEASE-PROCESS.md) before changing release or packaging files.
+Bugs, feature proposals and implementation discussions belong in [GitHub Issues](https://github.com/samjuniors/OrbitCore/issues). For proposed changes, open an issue first, keep the patch scoped, include tests and explain how behavior was verified. Consult [the release process](docs/RELEASE-PROCESS.md) before changing release or packaging files.
 
 ## License
 

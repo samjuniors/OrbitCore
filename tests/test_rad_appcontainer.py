@@ -50,7 +50,7 @@ class AppContainerGateTests(unittest.TestCase):
 
     def args(self):
         return {"preview_id": "p2-probe", "port": self.port, "confirm_run": True,
-                "command": [sys.executable, "-m", "http.server"]}
+                "command": [sys.executable, "-m", "http.server", "--bind", "127.0.0.1"]}
 
     def name_for(self, root):
         canonical = str(root.resolve())
