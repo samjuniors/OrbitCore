@@ -22,6 +22,10 @@ All notable changes are recorded under [Semantic Versioning](https://semver.org/
 
 Proposed future changes require separate owner review.
 
+### Orbit Lite 0.1.5 new icon (2026-12-30)
+
+- Orbit Lite has its own icon, a planet marked "LITE" with no box around it, so it no longer looks the same as the full Orbit plugin. Nothing else changes.
+
 ### Orbit Lite 0.1.4 README restored (2026-12-30)
 
 - The Claude plugin directory refused 0.1.3 for a web address that the live version doesn't have. 0.1.3 added none, but its README changed the paragraph that holds the privacy policy link. The README is back to the 0.1.1 text, so no line that differs from the live version holds an address. The agents' tool limits are unchanged. Version 0.1.4. Refs #251.
