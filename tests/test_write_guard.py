@@ -118,6 +118,42 @@ class EditHookTests(TaskFixture):
             self.skipTest("symlink creation not permitted")
         self.assertIn("protected control path", self.decide(self.root / "src" / "hooks" / "pre-commit"))
 
+    @unittest.skipUnless(os.name == "nt", "directory junctions are a Windows feature")
+    def test_junction_inside_an_allowed_folder_is_denied(self):
+        import _winapi
+        self.plan()
+        self.reserve()
+        elsewhere = Path(self.tmp.name) / "elsewhere"
+        elsewhere.mkdir()
+        (self.root / ".husky").mkdir()
+        _winapi.CreateJunction(str(elsewhere), str(self.root / "src" / "out"))
+        _winapi.CreateJunction(str(self.root / ".husky"), str(self.root / "src" / "hooks"))
+        self.assertIn("outside its project", self.decide(self.root / "src" / "out" / "x.txt"))
+        self.assertIn("protected control path", self.decide(self.root / "src" / "hooks" / "pre-commit"))
+
+    def test_codex_apply_patch_is_checked_file_by_file(self):
+        self.plan()
+        self.reserve()
+
+        def decide(*lines):
+            patch = "\n".join(["*** Begin Patch", *lines, "*** End Patch"])
+            return orbit_write_guard_hook.decision({
+                "hook_event_name": "PreToolUse", "tool_name": "apply_patch", "cwd": str(self.root),
+                "tool_input": {"command": patch}}, self.db)
+
+        self.assertIsNone(decide("*** Update File: src/a.py", "@@", "-x", "+y"))
+        # File content that looks like a header is content, not a target.
+        self.assertIsNone(decide("*** Add File: src/doc.md", "+*** Add File: README.md"))
+        for header in ("*** Add File: README.md", "*** Delete File: README.md",
+                       "*** Move to: README.md", "*** Update File: .github/workflows/ci.yml",
+                       "*** Add File: " + str(Path(self.tmp.name) / "elsewhere.txt")):
+            with self.subTest(header=header):
+                out = decide("*** Update File: src/a.py", header, "@@", "-x", "+y")
+                self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertIsNone(orbit_write_guard_hook.decision({
+            "hook_event_name": "PreToolUse", "tool_name": "apply_patch", "cwd": str(self.root),
+            "tool_input": {"command": ["not", "text"]}}, self.db))
+
     def test_union_of_active_tasks_and_finished_tasks_release_scope(self):
         self.plan("alpha", ["src/a.py"])
         self.plan("beta", ["src/b.py"])
@@ -309,6 +345,70 @@ class DoneTimeFileCheckTests(TaskFixture):
         with self.assertRaises(ValueError):
             self.review()
         (workflows / "ci.yml").unlink()
+        self.assertEqual(self.review()["status"], "REVIEW_ACCEPTED")
+
+    def test_unreported_change_in_scope_holds_the_report(self):
+        self.running()
+        (self.root / "src" / "a.py").write_text("a\n", encoding="utf-8")
+        (self.root / "src" / "b.py").write_text("b\n", encoding="utf-8")
+        (self.root / "notes.txt").write_text("the user's own file\n", encoding="utf-8")
+        out = self.report_done(["src/a.py"])
+        self.assertEqual(out["status"], "HOLD_UNREPORTED_CHANGES")
+        check = out["scope_report"]["file_check"]
+        self.assertEqual(check["unreported_scope_changes"], ["src/b.py"])
+        self.assertEqual(self.current()["status"], "RUNNING")
+        self.assertEqual(self.report_done(["src/"])["status"], "REPORTED_DONE")
+        self.assertEqual(self.review()["status"], "REVIEW_ACCEPTED")
+
+    def test_committing_does_not_hide_changes(self):
+        self.running()
+        (self.root / "src" / "a.py").write_text("a\n", encoding="utf-8")
+        workflows = self.root / ".github" / "workflows"
+        workflows.mkdir(parents=True)
+        (workflows / "ci.yml").write_text("on: push\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "hidden")
+        self.assertEqual(self.report_done([])["status"], "HOLD_UNREPORTED_CHANGES")
+        out = self.report_done(["src/a.py"])
+        self.assertEqual(out["status"], "REPORTED_DONE")
+        self.assertEqual(out["scope_report"]["file_check"]["unreported_protected_changes"],
+                         [".github/workflows/ci.yml"])
+        with self.assertRaisesRegex(ValueError, "not clean"):
+            self.review()
+
+    def test_folder_entry_does_not_hide_a_link_inside_it(self):
+        self.running()
+        outside = Path(self.tmp.name) / "outside.txt"
+        outside.write_text("secret\n", encoding="utf-8")
+        try:
+            os.link(outside, self.root / "src" / "a.py")
+        except OSError:
+            self.skipTest("hardlinks unavailable")
+        out = self.report_done(["src/"])
+        self.assertEqual(out["scope_report"]["file_check"]["unsafe_paths"], ["src/a.py"])
+        self.assertFalse(out["scope_report"]["allowed"])
+
+    def test_missing_start_commit_is_not_clean(self):
+        self.running()
+        check = orbit_write_guard.observe_changes(self.root, [], ["src/"], "0" * 40)
+        self.assertEqual(check["git_problem"], "GIT_BASE_UNAVAILABLE")
+        self.assertFalse(check["clean"])
+
+    def test_project_in_a_subfolder_of_the_repository(self):
+        self.init_git()
+        inner = self.root / "app"
+        (inner / "src").mkdir(parents=True)
+        (inner / "src" / "a.py").write_text("a\n", encoding="utf-8")
+        check = orbit_write_guard.observe_changes(inner, [], ["src/"])
+        self.assertEqual(check["unreported_scope_changes"], ["src/a.py"])
+
+    def test_task_started_before_the_upgrade_still_reports(self):
+        self.running()
+        self.db.execute("DELETE FROM orbit_task_baselines")
+        (self.root / "src" / "a.py").write_text("a\n", encoding="utf-8")
+        out = self.report_done(["src/a.py"])
+        self.assertEqual(out["status"], "REPORTED_DONE")
+        self.assertIsNone(out["scope_report"]["file_check"]["base_commit"])
         self.assertEqual(self.review()["status"], "REVIEW_ACCEPTED")
 
     def test_folder_that_is_not_a_git_worktree_cannot_be_accepted(self):

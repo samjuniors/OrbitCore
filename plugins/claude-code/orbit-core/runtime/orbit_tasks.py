@@ -81,6 +81,12 @@ def setup(conn):
         project TEXT NOT NULL, project_root TEXT NOT NULL, task_key TEXT NOT NULL,
         approval_sha256 TEXT NOT NULL,
         PRIMARY KEY(project,project_root,task_key,approval_sha256))''')
+    # HEAD when the current attempt started. A separate table: transfer bundles
+    # require the exact orbit_agent_tasks columns, so that table must not grow.
+    conn.execute('''CREATE TABLE IF NOT EXISTS orbit_task_baselines (
+        project TEXT NOT NULL, project_root TEXT NOT NULL, task_key TEXT NOT NULL,
+        base_commit TEXT NOT NULL,
+        PRIMARY KEY(project,project_root,task_key))''')
     conn.commit()
 
 
@@ -467,12 +473,16 @@ def reserve(conn,a,root):
 def started(conn,a,root):
     if a.get('confirm_write') is not True: return {'status':'PREVIEW_ONLY'}
     ref=text(a,'host_session',240,8)
+    import orbit_write_guard  # local import: orbit_write_guard imports this module
+    base=orbit_write_guard.head_commit(root) or ''
     with conn:
         old=_row(conn,a,root)
         conflict=_revision(a,old)
         if conflict:return conflict
         if old['status']!='RESERVED': raise ValueError('Task must be RESERVED before host confirms execution')
         out=_update(conn,old,'RUNNING',host_session=ref)
+        conn.execute('INSERT OR REPLACE INTO orbit_task_baselines(project,project_root,task_key,base_commit) VALUES(?,?,?,?)',
+                     (old['project'],old['project_root'],old['task_key'],base))
         _mark_latest_attempt(conn,old,'HOST_REPORTED_STARTED',host_session=ref)
     return {'status':'RUNNING_REPORTED','task':public(out),'host_session_verified':False}
 
@@ -539,21 +549,23 @@ def scope_report(assigned,changed):
             'note':'Caller-supplied changed_paths; inspect the actual Git diff independently.'}
 
 
-def _with_file_check(report,root,paths):
-    """Add the write guard's independent file check to a caller-path scope report."""
+def _with_file_check(conn,task,paths):
+    """Check the caller's paths against the task scope, the real files and git."""
     import orbit_write_guard  # local import: orbit_write_guard imports this module
-    files=orbit_write_guard.observe_changes(root,paths)
-    out=dict(report)
-    out['file_check']=files
-    out['allowed']=bool(report['allowed']) and files['clean']
-    return out
+    scopes=json.loads(task['write_paths'])
+    report=scope_report(scopes,paths)
+    # Tasks started by an earlier Orbit version have no baseline: only their
+    # uncommitted changes can be seen, and file_check.base_commit stays null.
+    base=conn.execute('SELECT base_commit FROM orbit_task_baselines WHERE project=? AND project_root=? AND task_key=?',
+                      (task['project'],task['project_root'],task['task_key'])).fetchone()
+    files=orbit_write_guard.observe_changes(task['project_root'],report['changed_paths'],scopes,
+                                            base['base_commit'] if base else None)
+    return {**report,'file_check':files,'allowed':report['allowed'] and files['clean']}
 
 
 def scope_check(conn,a,root):
     old=_row(conn,a,root)
-    paths=a.get('changed_paths',[])
-    report=scope_report(json.loads(old['write_paths']),paths)
-    return {'task_key':old['task_key'],**_with_file_check(report,root,report['changed_paths'])}
+    return {'task_key':old['task_key'],**_with_file_check(conn,old,a.get('changed_paths',[]))}
 
 
 # A host-reported terminal observation is not independent proof; it is enough
@@ -603,6 +615,13 @@ def reported(conn,a,root):
                     'reason':'COMPLETED host + BLOCKED task needs objective_completed=false, independent evidence, and empty changed_paths.',
                     'host_state_reported':state,'task_revision':old['revision'],
                     'host_status_verified':False,'agent_stopped_by_mcp':False}
+        check=(_with_file_check(conn,old,paths) if outcome=='REPORTED_DONE'
+               else scope_report(json.loads(old['write_paths']),paths))
+        if check.get('file_check',{}).get('unreported_scope_changes'):
+            return {'status':'HOLD_UNREPORTED_CHANGES',
+                    'reason':'Git shows changes inside this task\'s write scope that changed_paths leaves out. Inspect them, then report again with every changed path; a folder entry such as src/ covers the files in it.',
+                    'scope_report':check,'task_revision':old['revision'],'state_written':False,
+                    'host_status_verified':False,'agent_stopped_by_mcp':False}
         if a.get('confirm_write') is not True:
             return {'status':'PREVIEW_ONLY','proposed_status':outcome,
                     'host_state_reported':state,'host_status_verified':False,
@@ -617,9 +636,6 @@ def reported(conn,a,root):
         out=_update(conn,old,outcome,evidence=evidence,
                     changed_paths=_serialize(paths),note=note)
         _mark_latest_attempt(conn,old,'HOST_REPORTED_'+outcome)
-    check=scope_report(json.loads(old['write_paths']),paths)
-    if outcome=='REPORTED_DONE':
-        check=_with_file_check(check,root,paths)
     return {'status':outcome,'task':public(out),'scope_report':check,
             'host_state_reported':state,'host_status_verified':False,
             'agent_stopped_by_mcp':False,'verification':'HOST_REPORTED_NOT_ATTESTED',
@@ -641,7 +657,7 @@ def review(conn,a,root):
         if verdict=='ACCEPT' and not scope['allowed']:
             raise ValueError('Cannot accept scope violations; inspect, revert or explicitly re-plan first')
         if verdict=='ACCEPT':
-            files=_with_file_check(scope,root,changed)['file_check']
+            files=_with_file_check(conn,old,changed)['file_check']
             if files['git_problem']:
                 raise ValueError('Cannot accept: the git check of the project could not complete ('+files['git_problem']+
                                  '); run the review in a git worktree with git available, then try again')

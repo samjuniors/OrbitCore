@@ -63,6 +63,30 @@ Before you add it, know how Codex treats hooks you write yourself:
 
 The Codex `Stop` reminder is not offered yet: Codex documents `stop_hook_active` in the Stop input, but its Stop output format for added context has not been checked.
 
+### Codex write guard (opt-in)
+
+`orbit_write_guard_hook.py`, the script behind the optional Claude Code write guard, also answers Codex. While an Orbit task is reserved or running for the project, it denies an `apply_patch` that adds, updates, deletes or moves a file outside the task's write scope, outside the project or on a protected control path. With no active task it does nothing. Add this `PreToolUse` entry beside the `SessionStart` entry above, with the same path rule and the same one-place rule:
+
+```json
+"PreToolUse": [
+  {
+    "matcher": "apply_patch",
+    "hooks": [
+      {
+        "type": "command",
+        "command": "python3 \"$HOME/.orbit-universal/0.36.0/orbit_write_guard_hook.py\"",
+        "commandWindows": "py -3.12 \"%USERPROFILE%\\.orbit-universal\\0.36.0\\orbit_write_guard_hook.py\"",
+        "timeout": 10
+      }
+    ]
+  }
+]
+```
+
+The payload (`tool_name` `apply_patch`, patch text in `tool_input.command`) and the deny output were checked against the [Codex hooks documentation](https://learn.chatgpt.com/docs/hooks) and source on 2026-12-31. It has **not been run on a live Codex host**, and an open Codex report ([openai/codex#27833](https://github.com/openai/codex/issues/27833)) says some versions did not enforce a deny for `apply_patch`, so check it once in your own Codex before you rely on it. Shell commands are not covered. It is a mistake guard, not a sandbox.
+
+Whichever host you use, `orbit_task_report` and `orbit_task_review` check the real files and git again when a task is reported done and accepted. That check needs no hook.
+
 ## Antigravity (native hooks)
 
 This section covers Antigravity's native hooks format only. Antigravity App v2.39.0 and later also accepts a separate portable `hooks.json` format for plugins built to the Agent Plugins 1.1.0 spec (antigravity.google hooks docs, checked 2026-12-19). That format has its own payload and output contract, and this script does not answer it. Orbit claims no portable support until a separate adapter exists and has passed a live run on Antigravity App v2.39.0 or later.
