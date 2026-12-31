@@ -31,7 +31,11 @@ The v0.36 plan stopped further adoption work: two rounds reached 1 of 6 unprompt
 | Disposable upgrades from 16 versions, v0.24.1 to v0.35.2 (`codex`; `antigravity` too from v0.31.0) | Linux | PASS 16/16 |
 | Database written by the v0.35.2 runtime, opened and finished by v0.36.0 | Linux; CI also runs it on Windows | PASS |
 | `claude plugin validate --strict --profile directory`, marketplace validate (Claude Code 2.1.358) | Linux | PASS, nothing to report |
-| GitHub CI, all jobs | GitHub | See the pull request for the exact commit |
+| GitHub CI on #258 `6ccd305` | GitHub, Linux and Windows | PASS |
+| GitHub CI on #259 `78f74f8` | GitHub | Linux PASS. Windows: all 1,358 tests PASS (48 skipped); the upgrade rehearsals NOT RUN, because GitHub refused to fetch the old tags |
+| GitHub CI on #260 `291c7fd` | GitHub | Linux PASS. Windows FAIL: 1,330 tests, the new F3 test failed in all three rounds. Fixed after that run; the fix has not been through CI |
+| F3 fix, only `orbit_windows_job.py` with a small probe | `DESKTOP-4MRHICM`, Python 3.13 | PASS: port free after stop 10 of 10, against 0 of 10 with the first version of the fix |
+| GitHub CI on this candidate | GitHub | NOT RUN |
 
 ## Windows test of `main` `0a7e927` (2026-12-31, `DESKTOP-4MRHICM`, Python 3.13.17)
 
@@ -41,7 +45,7 @@ Run before #258 to #260, so it does not cover them. Real previews with npm and P
 | --- | --- |
 | F1 a browser opened by a preview closes with it | Reduced (`BROWSER=none`); the rest is documented as a known limitation. The browser case itself is inferred, not reproduced |
 | F2 arguments interpreted by `cmd.exe` | Fixed, with tests. The same cause in the Autopilot runner is fixed too |
-| F3 `STOPPED` before the server is gone | Fixed, with a Windows test |
+| F3 `STOPPED` before the server is gone | Fixed on the second try, with a Windows test; see the evidence table |
 | F4 locked project under another path spelling | Fixed for the lock. Separate task ledgers for one folder written two ways are not changed |
 | F5 home folder missing in previews | Fixed |
 | F6 `py -3.12` in the Codex example | Documented |
