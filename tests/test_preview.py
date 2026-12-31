@@ -55,6 +55,26 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(orbit_preview.stop(self.project,{'preview_id':self.preview_id,'confirm_stop':True})['status'],'STOPPED')
         self.assertEqual(orbit_preview.status(self.project,{'preview_id':self.preview_id})['status'],'NOT_MANAGED_BY_THIS_SESSION')
 
+    def test_launch_failure_says_why(self):
+        with patch.object(orbit_preview.subprocess, 'Popen',
+                          side_effect=FileNotFoundError(2, 'No such runtime')):
+            out = orbit_preview.start(self.project, {**self.args, 'confirm_run': True})
+        self.assertEqual(out['status'], 'START_FAILED')
+        self.assertIn('No such runtime', out['error'])
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX process groups')
+    def test_stop_accepts_a_process_that_exits_first(self):
+        orbit_preview.start(self.project, {**self.args, 'confirm_run': True})
+        real = os.killpg
+
+        def exits_first(pid, sig):
+            real(pid, sig)
+            raise ProcessLookupError(3, 'No such process')
+
+        with patch.object(orbit_preview.os, 'killpg', side_effect=exits_first):
+            out = orbit_preview.stop(self.project, {'preview_id': self.preview_id, 'confirm_stop': True})
+        self.assertEqual(out['status'], 'STOPPED')
+
     def test_loopback_probe_does_not_load_ambient_proxy_settings(self):
         with patch("urllib.request.getproxies") as get_proxies:
             runpy.run_path(str(ROOT / "source/runtime/orbit_preview.py"))

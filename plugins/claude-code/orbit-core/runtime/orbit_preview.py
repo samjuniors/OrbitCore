@@ -6,6 +6,8 @@ Persistent cross-session supervision and browser QA are separate milestones.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -16,6 +18,8 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+from orbit_windows_job import WindowsJob
 
 MAX_RUNNING = 3
 # Interpreter options that run inline code, preload arbitrary code, or open debug ports.
@@ -30,6 +34,10 @@ SAFE_ENV_NAMES = {'PATH','HOME','USER','USERNAME','SYSTEMROOT','WINDIR','TEMP','
 ALLOWED_EXES = {'python', 'python3', 'python.exe', 'python3.exe', 'node', 'node.exe',
                 'npm', 'npm.cmd', 'pnpm', 'pnpm.cmd', 'yarn', 'yarn.cmd', 'bun', 'bun.exe'}
 SESSIONS = {}
+# Both values are captured at host startup: no MCP argument or project file
+# can switch off isolation or supply a different AppContainer profile.
+PREVIEW_ISOLATION_MODE = os.environ.get('ORBIT_PREVIEW_ISOLATION', 'legacy').strip().lower()
+PREVIEW_PROFILE_BINDINGS = os.environ.get('ORBIT_APPCONTAINER_PROFILES', '')
 
 
 class RejectRedirect(urllib.request.HTTPRedirectHandler):
@@ -127,27 +135,61 @@ def safe_log_folder(root):
     return directory
 
 
+def isolated_profile_for(root):
+    mode = PREVIEW_ISOLATION_MODE
+    if mode == 'legacy':
+        return None, None
+    hold = {'status': 'HOLD_OS_ISOLATION_REQUIRED',
+            'execution_started': False, 'state_written': False,
+            'owner_authenticated': False, 'host_permission_verified': False}
+    if mode != 'appcontainer-required' or os.name != 'nt':
+        return None, hold
+    # Preserve the OS sandbox boundary independently of MCP confirmation.
+    if os.environ.get('ORBIT_PREVIEW_INHERIT_ENV') == '1' or os.environ.get('ORBIT_PREVIEW_KEEP_ALIVE') == '1':
+        return None, hold
+    try:
+        configured = json.loads(PREVIEW_PROFILE_BINDINGS)
+        if not isinstance(configured, dict) or len(configured) > 64:
+            return None, hold
+        canonical = str(Path(root).resolve(strict=True))
+        expected = 'orbit-rad-' + hashlib.sha256(
+            os.path.normcase(canonical).encode('utf-8')).hexdigest()[:24]
+        profile = configured.get(canonical)
+        if profile != expected:
+            return None, hold
+    except (ValueError, OSError, RuntimeError, TypeError):
+        return None, hold
+    return profile, None
+
+
 def start(root, a):
     key = preview_key(root, a['preview_id'])
     port = check_port(a['port'])
     path = check_health(a.get('health_path','/'))
     command = check_command(a['command'])
     existing = SESSIONS.get(key)
-    if existing and existing['proc'].poll() is None:
-        return {'status':'ALREADY_RUNNING', **view(existing)}
+    if existing:
+        if existing.get('isolation'):
+            return _isolation_cleanup_hold(existing)
+        if existing['proc'].poll() is None:
+            return {'status':'ALREADY_RUNNING', **view(existing)}
     if a.get('confirm_run') is not True:
         return {'status':'PREVIEW_ONLY', 'project_root':str(root), 'preview_id':key[1],
                 'command':command, 'url':f'http://127.0.0.1:{port}{path}',
                 'notice':'Starting this command executes project code. Review it and explicitly approve first.'}
+    isolated_profile, isolation_hold = isolated_profile_for(root)
+    if isolation_hold is not None:
+        return isolation_hold
     resolved = command[0] if Path(command[0]).is_absolute() else shutil.which(command[0])
     if not resolved:
         raise ValueError('Runtime not found on PATH: '+command[0])
     inside = Path(resolved).resolve()
     if inside == Path(root).resolve() or Path(root).resolve() in inside.parents:
         raise ValueError('Runtime resolves inside the project folder; refusing project-local executable')
-    if occupied(port):
+    if isolated_profile is None and occupied(port):
         return {'status':'PORT_IN_USE', 'port':port, 'notice':'Orbit will not adopt or terminate another process.'}
-    active = sum(row['proc'].poll() is None for row in SESSIONS.values())
+    active = sum(bool(row.get('isolation')) or row['proc'].poll() is None
+                 for row in SESSIONS.values())
     if active >= MAX_RUNNING:
         raise ValueError('Maximum active previews reached; stop an Orbit preview first')
     folder = safe_log_folder(root)
@@ -170,13 +212,79 @@ def start(root, a):
             kwargs['creationflags'] = subprocess.CREATE_NEW_PROCESS_GROUP
         else:
             kwargs['start_new_session'] = True
+        # The kernel owns Windows child/grandchild lifetime; do not merely
+        # terminate the parent on stop or an MCP crash. KEEP_ALIVE is a
+        # deliberate host-side opt-out from job-owned lifecycle management.
+        job = None
+        if os.name == 'nt' and os.environ.get('ORBIT_PREVIEW_KEEP_ALIVE') != '1':
+            try:
+                job = WindowsJob()
+            except OSError:
+                return {'status':'HOLD_HOST_PROCESS_BOUNDARY',
+                        'notice':'Windows Job Object creation failed; no preview was started.'}
+        # CREATE_SUSPENDED prevents the interpreter from executing even one
+        # instruction of project code until job assignment succeeds. Python's
+        # Popen closes the primary thread handle; WindowsJob.resume uses a
+        # documented thread snapshot and refuses ambiguous/missing handles.
+        if job is not None and isolated_profile is None:
+            kwargs['creationflags'] |= 0x00000004  # Win32 CREATE_SUSPENDED
+        proc = None
         try:
-            proc = subprocess.Popen([resolved, *command[1:]], **kwargs)
-        except OSError as exc:
-            return {'status':'START_FAILED','error':str(exc)[:200]}
-    session = {'proc':proc,'root':str(root),'preview_id':key[1], 'port':port,'health_path':path,
+            if isolated_profile is not None:
+                # Older Windows may lack the LPAC/profile APIs. Do not fail
+                # ordinary legacy MCP initialization merely by importing the
+                # optional adapter; required mode holds on missing APIs.
+                try:
+                    import orbit_appcontainer
+                except (OSError, ImportError, AttributeError) as unavailable:
+                    raise OSError('Host AppContainer APIs unavailable') from unavailable
+                # Native Win32 path: pre-existing profile, zero capabilities,
+                # verified token and atomic creation-time Job Object.
+                proc = orbit_appcontainer.launch_suspended_verified(
+                    profile=isolated_profile, executable=str(inside),
+                    args=[str(inside), *command[1:]], cwd=str(root),
+                    env=env, job=job)
+            else:
+                proc = subprocess.Popen([resolved, *command[1:]], **kwargs)
+                if job is not None:
+                    job.assign(proc)
+                    job.resume(proc)
+        except (OSError, RuntimeError, ValueError) as exc:
+            # A failed job assignment/resume cannot run project code; stop
+            # and reap the suspended or partially resumed child. This does
+            # not provide independent file, network or credential isolation.
+            if proc is not None:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=3)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            if job is not None:
+                job.close()
+            if proc is None and isolated_profile is None:
+                # The command never started; say why instead of blaming host policy.
+                return {'status':'START_FAILED','error':str(exc)[:200]}
+            return {'status': ('HOLD_OS_ISOLATION_REQUIRED' if isolated_profile is not None
+                               else 'HOLD_HOST_PROCESS_BOUNDARY'),
+                    'error':type(exc).__name__, 'execution_started':False,
+                    'notice':'Preview was not accepted as managed; inspect host process policy.'}
+    session = {'proc':proc,'job':job,'isolation':('APPCONTAINER_TOKEN_VERIFIED'
+               if isolated_profile is not None else None),
+               'root':str(root),'preview_id':key[1], 'port':port,'health_path':path,
                'command':list(command), 'logfile':str(logfile),'started_at':time.time()}
     SESSIONS[key] = session
+    if isolated_profile is not None:
+        # Endpoint ownership is unavailable. Keep this session only for
+        # cleanup, and do not send a health request to an unverified listener.
+        try:
+            _terminate_session(session)
+        except (OSError, subprocess.TimeoutExpired):
+            return _isolation_cleanup_hold(session)
+        del SESSIONS[key]
+        return {'status':'HOLD_OS_ISOLATION_ENDPOINT_UNVERIFIED',
+                'preview_id':key[1], 'isolation':'APPCONTAINER_TOKEN_VERIFIED',
+                'execution_started':True, 'running':False,
+                'notice':'Child LPAC token was checked, but loopback capability and endpoint ownership have not been accepted.'}
     for _ in range(16):
         if proc.poll() is not None:
             break
@@ -185,6 +293,16 @@ def start(root, a):
             return {'status':'READY', **view(session)}
         time.sleep(0.2)
     return {'status':'STARTED_NOT_READY' if proc.poll() is None else 'EXITED',**view(session)}
+
+
+def _isolation_cleanup_hold(session):
+    return {
+        'status': 'HOLD_OS_ISOLATION_CLEANUP_UNVERIFIED',
+        'preview_id': session['preview_id'],
+        'isolation': session['isolation'],
+        'execution_started': True,
+        'notice': 'Retry stopping this preview to confirm process cleanup.',
+    }
 
 
 def log_tail(logfile, max_bytes=3000):
@@ -198,14 +316,20 @@ def log_tail(logfile, max_bytes=3000):
         return f.read(max_bytes).decode('utf-8','replace')
 
 
+def session_health(session):
+    if session.get('isolation') or session['proc'].poll() is not None:
+        return {'reachable': False, 'healthy': False}
+    return http_probe(session['port'], session['health_path'])
+
+
 def view(session):
     proc = session['proc']
     running = proc.poll() is None
-    probe = http_probe(session['port'],session['health_path']) if running else {'reachable':False,'healthy':False}
     return {'project_root':session['root'],'preview_id':session['preview_id'],
+            'isolation':session.get('isolation') or 'NOT_OS_SANDBOXED',
             'pid':proc.pid, 'running':running, 'exit_code':None if running else proc.returncode,
             'port':session['port'], 'preview_url':f"http://127.0.0.1:{session['port']}/",
-            'readiness':probe, 'logs':log_tail(session['logfile']),
+            'readiness':session_health(session), 'logs':log_tail(session['logfile']),
             'notice':'Local-only URL. Host browser testing is separate. Process controls require the same MCP session.'}
 
 
@@ -215,8 +339,36 @@ def status(root, a):
     if not session:
         return {'status':'NOT_MANAGED_BY_THIS_SESSION', 'project_root':str(root),'preview_id':key[1],
                 'notice':'MCP restarted or preview was started outside Orbit. No process adopted or terminated.'}
-    return {'status':'READY' if session['proc'].poll() is None and http_probe(session['port'],session['health_path'])['healthy']
-            else 'NOT_READY', **view(session)}
+    if session.get('isolation'):
+        return _isolation_cleanup_hold(session)
+    details = view(session)
+    return {'status': 'READY' if details['readiness']['healthy'] else 'NOT_READY', **details}
+
+
+def _terminate_session(session):
+    """Terminate the process tree actually owned by this session.
+
+    Windows kernel Job Objects track child processes, even if the parent has
+    exited. Closing the job handle also kills remaining members.
+    """
+    proc = session['proc']
+    job = session.get('job')
+    if job is not None:
+        try:
+            job.terminate()
+        finally:
+            job.close()
+        proc.wait(timeout=3)
+        return
+    if proc.poll() is None:
+        if os.name == 'nt':
+            proc.terminate()  # Explicit KEEP_ALIVE compatibility mode only.
+        else:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass  # Exited between poll and the signal; wait() reaps it.
+        proc.wait(timeout=3)
 
 
 def stop(root,a):
@@ -226,18 +378,16 @@ def stop(root,a):
         return {'status':'NOT_MANAGED_BY_THIS_SESSION','notice':'Cannot stop an unverified process.'}
     proc=session['proc']
     if a.get('confirm_stop') is not True:
+        if session.get('isolation'):
+            return _isolation_cleanup_hold(session)
         return {'status':'PREVIEW_ONLY',**view(session)}
-    if proc.poll() is None:
-        try:
-            if os.name == 'nt':
-                proc.terminate()
-            else:
-                os.killpg(proc.pid,signal.SIGTERM)
-            proc.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            return {'status':'STOP_TIMEOUT','notice':'Process did not exit. Check it manually.',**view(session)}
-        except ProcessLookupError:
-            pass
+    try:
+        _terminate_session(session)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        if session.get('isolation'):
+            return _isolation_cleanup_hold(session)
+        return {'status':'STOP_TIMEOUT','notice':'Process cleanup could not be fully verified.',
+                'error':type(exc).__name__,**view(session)}
     result={'status':'STOPPED','pid':proc.pid,'exit_code':proc.poll(),'preview_id':key[1]}
     del SESSIONS[key]
     return result
@@ -252,16 +402,15 @@ def shutdown_all():
     if os.environ.get('ORBIT_PREVIEW_KEEP_ALIVE') == '1':
         return
     for session in list(SESSIONS.values()):
-        proc = session['proc']
-        if proc.poll() is not None:
-            continue
         try:
-            if os.name == 'nt':
-                proc.terminate()
-            else:
-                os.killpg(proc.pid, signal.SIGTERM)
-            proc.wait(timeout=3)
+            _terminate_session(session)
         except (OSError, subprocess.TimeoutExpired):
-            try: proc.kill()
-            except OSError: pass
+            # Job handles are already closed in _terminate_session; fallback
+            # applies to legacy non-job processes only.
+            proc = session['proc']
+            if session.get('job') is None and proc.poll() is None:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
     SESSIONS.clear()
