@@ -43,3 +43,13 @@ On `main` itself (still `VERSION=0.35.0`) the strict bundle check and the ZIP sm
 | #235 fresh Windows user profile install | NOT VERIFIED | Needs a disposable new Windows user. |
 
 Each NOT RUN / NOT VERIFIED row must become PASS, FAIL, BLOCKED or owner-waived before the owner publishes v0.35.1 as `stable`.
+
+## Superseded by v0.35.2 (noted 2026-12-27, rechecked 2026-12-31; open gates remain unresolved)
+
+This file is kept as the historical v0.35.1 acceptance record. It is **not** the current release candidate or a release authorization. v0.35.1 was never tagged. [v0.35.2](https://github.com/samjuniors/Orbit-Core/releases/tag/v0.35.2) was published as a prerelease on 2026-12-26 from `0868300` and carries the v0.35.1 changes and its open host rows ([RELEASE-ACCEPTANCE-v0.35.2.md](RELEASE-ACCEPTANCE-v0.35.2.md)). The latest stable release is still v0.34.0.
+
+The v0.35.2 release notes say that how often each signed-in host chooses Orbit is not known and that all v0.35.1 known limitations still apply. The prerelease therefore closes none of the rows above. Keep #219, #72, #236, #90–#92, #234 and #235 NOT RUN / NOT VERIFIED until signed-in host or Windows evidence is attached. #237 stays portal NOT RUN: no portal result for the full Orbit Core plugin is recorded here, and Orbit Lite's directory approval is for a different plugin. #188 remains an owner decision, because the original crash was not reproduced.
+
+**Resolve before stable promotion:** the v0.35.1 changelog says the listed host checks are recorded in this file as passed or waived by the owner before publication, but the table above says NOT RUN / NOT VERIFIED. No waiver may be inferred or added retroactively. Record each owner waiver with its date, scope, remaining risk and decision reference, or run the check and attach the evidence.
+
+This note does not authorize a stable release, tag, publication, installation or deployment.
