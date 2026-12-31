@@ -8,6 +8,10 @@ All notable changes are recorded under [Semantic Versioning](https://semver.org/
 
 Proposed future changes require separate owner review.
 
+### Orbit Lite 0.1.6 new repository address (2026-12-31)
+
+- Orbit Lite's homepage, repository, privacy policy, license and support links now point to [samjuniors/OrbitCore](https://github.com/samjuniors/OrbitCore). The skill and the 15 agents are unchanged. The Claude plugin directory ties a listing to one repository, so the listing from the previous repository does not get this version; it needs a new submission.
+
 ### Orbit Lite 0.1.5 new icon (2026-12-30)
 
 - Orbit Lite has its own icon, a planet marked "LITE" with no box around it, so it no longer looks the same as the full Orbit plugin. Nothing else changes.
