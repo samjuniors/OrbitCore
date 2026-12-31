@@ -2,7 +2,13 @@
 
 All notable changes are recorded under [Semantic Versioning](https://semver.org/).
 
+> Orbit Core moved to [samjuniors/OrbitCore](https://github.com/samjuniors/OrbitCore) on 2026-12-31. Links to `samjuniors/Orbit-Core` in entries up to 0.35.2 belong to the previous repository, which is not available at the moment. Issue and pull request numbers there and here are not the same.
+
 ## [Unreleased] - future development
+
+### New repository address
+
+- **Install, update and support links now use [samjuniors/OrbitCore](https://github.com/samjuniors/OrbitCore).** Installed versions up to 0.35.2 keep asking the previous address, so they will not see newer versions. Update them once by hand: Universal Setup users run the setup of the next release. Claude Code marketplace users run `/plugin marketplace remove orbit-core`, then `/plugin marketplace add samjuniors/OrbitCore` and `/plugin install orbit-core@orbit-core`. Your local project memory is kept.
 
 ### Host hooks (v0.36 draft)
 

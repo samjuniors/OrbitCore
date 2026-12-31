@@ -1,8 +1,8 @@
 # GitHub setup — historical bootstrap instructions
 
 > **Current project:** Orbit Core is already a public GitHub repository:
-> [samjuniors/Orbit-Core](https://github.com/samjuniors/Orbit-Core).
-> To clone it, use `git clone https://github.com/samjuniors/Orbit-Core.git`.
+> [samjuniors/OrbitCore](https://github.com/samjuniors/OrbitCore).
+> To clone it, use `git clone https://github.com/samjuniors/OrbitCore.git`.
 > The old instructions below describe the **initial v0.23.0 bootstrap**,
 > not instructions to create another repository. Keep the historical
 > setup record; do not follow its private-repository creation steps.

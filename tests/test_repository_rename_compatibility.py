@@ -14,7 +14,7 @@ import orbit_cli
 import orbit_mcp
 import orbit_updates
 
-REPOSITORY="samjuniors/Orbit-Core"
+REPOSITORY="samjuniors/OrbitCore"
 OLD_REPOSITORY="samjuniors/Orbit-Core-MCP"
 
 def release(version="0.27.0"):
@@ -55,6 +55,15 @@ class RepoRenameCompatibilityTests(unittest.TestCase):
             with self.subTest(file=rel):
                 content=(ROOT/rel).read_text(encoding="utf-8")
                 self.assertNotIn(OLD_REPOSITORY,content)
+        for rel in active[:4]+[".claude-plugin/marketplace.json","scripts/build_plugin_suite.py"]:
+            with self.subTest(previous_address=rel):
+                self.assertNotIn("samjuniors/Orbit-Core",(ROOT/rel).read_text(encoding="utf-8"))
+
+    def test_updater_with_the_previous_address_is_recognized_as_stock(self):
+        # orbit_cli.py as shipped from v0.32.0 to v0.35.2, LF and CRLF.
+        self.assertLessEqual({"766526526f1a6a1c2a88a724fd2bd200eddb27c7bd25be7b6b122ff2323b529a",
+                              "48ba4384769c609a5bfc4e319d6be49f064860f139bf4b8ee14ea926ff9ca359"},
+                             set(installer.OLD_STOCK_SHA256))
 
     def test_legacy_mcp_server_and_extension_identifiers_are_preserved(self):
         self.assertEqual(installer.SERVER,"orbit-core-native")
