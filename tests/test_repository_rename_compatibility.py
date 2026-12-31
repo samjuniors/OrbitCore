@@ -55,7 +55,9 @@ class RepoRenameCompatibilityTests(unittest.TestCase):
             with self.subTest(file=rel):
                 content=(ROOT/rel).read_text(encoding="utf-8")
                 self.assertNotIn(OLD_REPOSITORY,content)
-        for rel in active[:4]+[".claude-plugin/marketplace.json","scripts/build_plugin_suite.py"]:
+        for rel in active[:4]+[".claude-plugin/marketplace.json","scripts/build_plugin_suite.py",
+                              "plugins/claude-code/orbit-lite/.claude-plugin/plugin.json",
+                              "plugins/claude-code/orbit-lite/README.md"]:
             with self.subTest(previous_address=rel):
                 self.assertNotIn("samjuniors/Orbit-Core",(ROOT/rel).read_text(encoding="utf-8"))
 
