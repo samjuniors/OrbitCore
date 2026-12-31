@@ -78,7 +78,7 @@ Keep one **current handoff per workstream**, linked from the active draft PR or 
 ```text
 ORBIT CORE HANDOFF — YYYY-MM-DD HH:MM timezone
 From agent/host:                 To agent/host:
-Project: samjuniors/Orbit-Core (never another product)
+Project: samjuniors/OrbitCore (never another product)
 Objective and scope:
 Branch / base / full HEAD SHA:
 Open PR(s) / issue(s):
@@ -101,7 +101,7 @@ Handoff saved where / receiving agent verification result:
 
 ## 5. Ready-to-use resume prompt
 
-> You are continuing **Orbit Core** only, repository https://github.com/samjuniors/Orbit-Core. First read AGENTS.md, docs/AGENT-HANDOFF.md, the current task PR and its exact-head acceptance record, plus the Orbit Core Notion decisions hub. Compare current GitHub branch/commit/CI with the handoff snapshot, then inspect local .orbit/SQLite checkpoint **only if connected and authorized**. Report discrepancies and verified vs not-verified work. Preserve uncommitted work, credentials and host permissions; do not touch paused Orbit Commander or other repositories. Continue the smallest approved next action on a draft branch, add regression evidence and update the handoff for the next ChatGPT/Claude Code switch. Never merge, install or release without explicit owner permission.
+> You are continuing **Orbit Core** only, repository https://github.com/samjuniors/OrbitCore. First read AGENTS.md, docs/AGENT-HANDOFF.md, the current task PR and its exact-head acceptance record, plus the Orbit Core Notion decisions hub. Compare current GitHub branch/commit/CI with the handoff snapshot, then inspect local .orbit/SQLite checkpoint **only if connected and authorized**. Report discrepancies and verified vs not-verified work. Preserve uncommitted work, credentials and host permissions; do not touch paused Orbit Commander or other repositories. Continue the smallest approved next action on a draft branch, add regression evidence and update the handoff for the next ChatGPT/Claude Code switch. Never merge, install or release without explicit owner permission.
 
 ## 6. Updating the handoff itself
 

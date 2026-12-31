@@ -37,7 +37,7 @@ class SuiteTests(unittest.TestCase):
     def test_claude_code_readme_has_exact_marketplace_install_and_safety_notes(self):
         readme = claude_code_files(ROOT)["README.md"].decode("utf-8")
         self.assertIn(
-            "/plugin install orbit-core --marketplace samjuniors/Orbit-Core",
+            "/plugin install orbit-core --marketplace samjuniors/OrbitCore",
             readme)
         self.assertIn("local MCP server", readme)
         self.assertIn("default `UserPromptSubmit` router", readme)
@@ -59,8 +59,8 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(entry['displayName'], 'Orbit Core')
         self.assertEqual(entry['author'], {
             'name': 'Samjuniors', 'url': 'https://github.com/samjuniors'})
-        self.assertEqual(entry['homepage'], 'https://github.com/samjuniors/Orbit-Core')
-        self.assertEqual(entry['repository'], 'https://github.com/samjuniors/Orbit-Core')
+        self.assertEqual(entry['homepage'], 'https://github.com/samjuniors/OrbitCore')
+        self.assertEqual(entry['repository'], 'https://github.com/samjuniors/OrbitCore')
         self.assertEqual(entry['license'], 'MIT')
         self.assertEqual(entry['source'], './' + CLAUDE_CODE_PLUGIN_DIR.as_posix())
         plugin = json.loads((ROOT / CLAUDE_CODE_PLUGIN_DIR / '.claude-plugin/plugin.json')

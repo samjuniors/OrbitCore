@@ -40,7 +40,7 @@ The MCP manifest starts runtime/orbit-launcher.js, which selects the Python inte
 
 In Claude Code, install the marketplace plugin with:
 
-    /plugin install orbit-core --marketplace samjuniors/Orbit-Core
+    /plugin install orbit-core --marketplace samjuniors/OrbitCore
 
 Install Orbit Core through the Orbit Core marketplace entry in Claude Code. Review the permissions and tools exposed by the plugin before using write-capable actions.
 
@@ -73,7 +73,7 @@ Orbit's write tools still need `confirm_write=true`, so this rule does not skip 
 
 ## Data and privacy
 
-Orbit Core stores its project/workflow records locally and does not send project data to a Samjuniors-hosted backend. The Claude Code plugin disables automatic startup update checks; a user-requested refresh contacts api.github.com for public release metadata only. Model prompts and project context sent through Claude Code remain subject to the configured model provider's data handling. Read the [Orbit Core Privacy Policy](https://github.com/samjuniors/Orbit-Core/blob/main/PRIVACY.md) before using the plugin with sensitive repositories.
+Orbit Core stores its project/workflow records locally and does not send project data to a Samjuniors-hosted backend. The Claude Code plugin disables automatic startup update checks; a user-requested refresh contacts api.github.com for public release metadata only. Model prompts and project context sent through Claude Code remain subject to the configured model provider's data handling. Read the [Orbit Core Privacy Policy](https://github.com/samjuniors/OrbitCore/blob/main/PRIVACY.md) before using the plugin with sensitive repositories.
 
 ## Support
 

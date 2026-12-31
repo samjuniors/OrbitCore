@@ -12,7 +12,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 # Committed copy of the Claude Code adapter, served by .claude-plugin/marketplace.json
-# so `/plugin marketplace add samjuniors/Orbit-Core` works without a ZIP.
+# so `/plugin marketplace add samjuniors/OrbitCore` works without a ZIP.
 CLAUDE_CODE_PLUGIN_DIR = Path("plugins") / "claude-code" / "orbit-core"
 
 def json_bytes(obj):
@@ -104,12 +104,12 @@ def claude_code_files(root=ROOT, source=None):
         "displayName": "Orbit Core",
         "description": "Orbit Core local workflow, MCP and specialist agents",
         "author": {"name": "Samjuniors", "url": "https://github.com/samjuniors"},
-        "homepage": "https://github.com/samjuniors/Orbit-Core",
-        "repository": "https://github.com/samjuniors/Orbit-Core", "license": "MIT",
+        "homepage": "https://github.com/samjuniors/OrbitCore",
+        "repository": "https://github.com/samjuniors/OrbitCore", "license": "MIT",
         "icon": "./.claude-plugin/icon.png",
-        "documentationUrl": "https://github.com/samjuniors/Orbit-Core/blob/main/plugins/claude-code/orbit-core/README.md",
-        "supportUrl": "https://github.com/samjuniors/Orbit-Core/issues",
-        "privacyPolicyUrl": "https://github.com/samjuniors/Orbit-Core/blob/main/PRIVACY.md",
+        "documentationUrl": "https://github.com/samjuniors/OrbitCore/blob/main/plugins/claude-code/orbit-core/README.md",
+        "supportUrl": "https://github.com/samjuniors/OrbitCore/issues",
+        "privacyPolicyUrl": "https://github.com/samjuniors/OrbitCore/blob/main/PRIVACY.md",
         # Only orbit_update_status's explicit refresh reads public GitHub release metadata.
         "network": {"hosts": ["api.github.com"]}})
     claude[".claude-plugin/icon.png"] = (root / "source" / "claude-code" / "icon.png").read_bytes()
