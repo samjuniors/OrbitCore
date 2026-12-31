@@ -1,0 +1,18 @@
+{
+  "description": "OPTIONAL Orbit Core resume note. Not auto-loaded. In a project that already has Orbit tasks, a mission or a checkpoint, it adds a short metadata-only note at session start. Read-only. Merge the SessionStart entry into the installed plugin's hooks/hooks.json only after explicitly opting in.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/orbit-session-hook.js"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

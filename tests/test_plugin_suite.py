@@ -113,6 +113,8 @@ class SuiteTests(unittest.TestCase):
                                      "${CLAUDE_PLUGIN_ROOT}/runtime/orbit-launcher.js")
         self.assertNotIn("PreToolUse", config["hooks"])
         self.assertNotIn("SessionStart", config["hooks"])
+        self.assertIn("hooks/orbit-session-hook.js", files)
+        self.assertIn("runtime/orbit_session_hook.py", files)
 
     def test_claude_auto_route_hook_node_tests(self):
         node = shutil.which("node")
@@ -121,6 +123,15 @@ class SuiteTests(unittest.TestCase):
         result = subprocess.run(
             [node, "--test", str(ROOT / "tests" / "test_claude_auto_route_hook.js")],
             capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_claude_session_hook_node_tests(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is not available in this test environment")
+        result = subprocess.run(
+            [node, "--test", str(ROOT / "tests" / "test_claude_session_hook.js")],
+            capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_claude_python_launcher_node_tests(self):

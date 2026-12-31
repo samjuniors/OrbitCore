@@ -4,6 +4,15 @@
 
 ## Current snapshot
 
+### 2026-12-31 — open PR clean-up (owner request)
+
+- The owner asked on 2026-12-31 to finish and close the open PRs one by one. Verify live state before relying on this list.
+- #251 is CLOSED (2026-12-31, by owner approval, on the effective-tool evidence below). Lines below that call it open are older.
+- #256 is merged and #250 is closed unmerged. #241 and #245 are closed unmerged: the snapshots on this page and in the history file replace them, and issue #242 holds their Antigravity portable-hook research. One finding of theirs was recorded nowhere else: the MCP 2026-07-28 tools specification says a server's tool list must not vary per connection or as a side effect of other requests, so keep the full catalog as the stable default and test any dynamic toolset against that revision ([source](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), as read on 2026-12-24).
+- #240 host hooks: the owner decided on 2026-12-31 that the `SessionStart` resume note is **off by default**. See [HOST-HOOKS.md](HOST-HOOKS.md). Interactive Claude Code, Codex and Antigravity runs are still NOT RUN.
+- RAD #136–#147: not merged. They are to be replaced by one combined draft PR, with a new Windows isolation run before the owner decides.
+- #255 (Orbit Lite icon): on hold by the owner's 2026-12-30 decision until the owner says otherwise.
+
 ### 2026-12-30 — live reconciliation (Orbit Lite 0.1.4 live; 0.1.5 icon PR on hold), Orbit Lite lines updated 2026-12-31
 
 - Canonical public repository reverified: [samjuniors/Orbit-Core](https://github.com/samjuniors/Orbit-Core), repository id 1433883357, default branch main. Live main ref is `80671d5486dd6a7614fed0b6f68943c773df85c0`. Main push CI [#52641674155](https://github.com/samjuniors/Orbit-Core/actions/runs/52641674155) completed successfully. Repository is not archived; connected GitHub permissions include push/admin.
