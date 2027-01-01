@@ -4,13 +4,15 @@
 
 ## Current snapshot
 
-### 2026-12-31 — v0.36.0 candidate in a new repository
+### 2027-01-01 — v0.36.0 prerelease published; stable gates remain open
 
-- **This repository, samjuniors/OrbitCore, replaces samjuniors/Orbit-Core**, which GitHub has locked. Files, commit texts and dates are the same. Author metadata was normalized in a few commits of 2026-12-08, so commits after that have new hashes: hashes and issue or PR numbers in older notes belong to the previous repository. Its version tags are not here. #1 to #5 below are pull requests here.
-- Branch `release/v0.36.0-candidate` (#5) holds `main` plus #1 (new address), #2 (write guard, second half), #3 (proof of done) and #4 (Windows test fixes). `VERSION` 0.36.0, `NEXT_VERSION` 0.37.0, 61 MCP tools. NOT merged, NOT tagged, NOT published.
-- **Merge order matters.** Claude Code marketplace users install the plugin from `main`. Merge the candidate as a whole, not #1 to #4 one by one, so that the version moves together with the code.
+- **This repository, samjuniors/OrbitCore, replaces samjuniors/Orbit-Core**, which GitHub has locked. Files, commit texts and dates are the same. Author metadata was normalized in a few commits of 2026-12-08, so commits after that have new hashes: hashes and issue or PR numbers in older notes belong to the previous repository.
+- PR #5 (the complete v0.36.0 candidate) merged on 2026-12-31 as `39674d4c9c77bcc1009c4cef47a05a015366049f`. PR #6 (Orbit Lite links to the new repository) merged as current main HEAD `3169048bda63bd770081917b040e4e36ebfa2eed`.
+- GitHub confirms annotated tag `v0.36.0` points to `39674d4c9c77bcc1009c4cef47a05a015366049f`; the GitHub Release was published on 2026-12-31 as a **prerelease**, with release assets and checksums. It is not a stable release.
+- Latest observed main CI: run [52993359211](https://github.com/samjuniors/OrbitCore/actions/runs/52993359211), SUCCESS on `3169048`. Green CI does not establish signed-in host acceptance or stable release readiness.
+- `VERSION` 0.36.0, `NEXT_VERSION` 0.37.0, 61 MCP tools. The owner requested completion of remaining gates and stable promotion, but that request is not a waiver of open risks or authorization to publish stable.
 - Evidence and open rows: [RELEASE-ACCEPTANCE-v0.36.0.md](RELEASE-ACCEPTANCE-v0.36.0.md). Scope: [NEXT-VERSION.md](NEXT-VERSION.md).
-- Next: owner reviews the open rows, then decides on merge and publication separately.
+- Next: reconcile the acceptance record to the published prerelease, then complete each remaining stable gate with exact evidence or a dated owner waiver. Do not publish stable without explicit authorization.
 
 ### 2026-12-31 — open PR clean-up in the previous repository (owner request)
 
