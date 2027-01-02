@@ -32,7 +32,11 @@ Give each task `acceptance_criteria` when you plan it: up to 10 short statements
 - **Findings.** A reviewer attaches a finding to a criterion with `orbit_task_finding` (`action=add`). It stays open until `action=resolve` says how it was fixed.
 - **The gate.** While a criterion is open, `orbit_task_report` with `REPORTED_DONE` returns `HOLD_OPEN_CRITERIA` and writes nothing, and `orbit_task_review` refuses `ACCEPT`. `FAILED`, `BLOCKED`, `CANCELLED` and `REWORK` need no proof. `orbit_task_scope_check` shows what is missing at any time.
 - **Waivers are for the owner.** No tool can waive a criterion or a finding. The owner runs `orbit_proof.py` from the installed Orbit runtime folder in a terminal and types a confirmation: `python orbit_proof.py --project-root <folder> --project <key> --task <task_key> --waive c1 --reason "<why>"`. Without `--waive` it only shows the state. Never run it for the owner. Orbit cannot authenticate who types.
-- **Limits.** Evidence is still caller-reported: Orbit does not run the command, and files that git ignores are not covered. The project must be a git repository with a commit. The local Autopilot runner does not take tasks with criteria yet (`HOLD_TASK_NEEDS_CRITERION_EVIDENCE`), because its isolated worker cannot record evidence. A project transfer carries criteria and open findings, never evidence or waivers.
+- **Limits.** Evidence is still caller-reported: Orbit does not run the command, and files that git ignores and Orbit's own `.orbit` records are not covered. The project must be a git repository with a commit. The local Autopilot runner does not take tasks with criteria yet (`HOLD_TASK_NEEDS_CRITERION_EVIDENCE`), because its isolated worker cannot record evidence. A project transfer carries criteria and open findings, never evidence or waivers.
+
+## Before you start a task
+
+Commit or ignore changes to control files first (`AGENTS.md`, `CLAUDE.md`, `.mcp.json`, `.vscode/`, CI workflows and the like), including those that Orbit setup just wrote. `orbit_task_review` refuses `ACCEPT` while git shows such a file as changed since the task started, whoever changed it, and names it. If that happens, the owner commits or ignores the change, then the task goes back with `REWORK` and starts again from there. Orbit's own `.orbit` records do not count.
 
 ## Example native task split
 
