@@ -1,9 +1,9 @@
-# Orbit Core v0.36.1 — Release Acceptance (`CANDIDATE` / `NOT PUBLISHED`)
+# Orbit Core v0.36.1 — Release Acceptance (`PUBLISHED` / `STABLE`)
 
 **Prepared:** 2027-01-02
-**Candidate branch:** `release/v0.36.1-candidate` (#8), from `main` `866c71a`
+**Merged:** #8 on 2027-01-02 as `1d4ac48d8b1480e0b223c35434c94b0ed0312604`
 **`VERSION`:** `0.36.1` · **`NEXT_VERSION`:** `0.37.0`
-**Release status:** **NOT PUBLISHED.** Merge and publication are separate owner decisions, and neither is recorded here.
+**Release status:** **PUBLISHED as stable** on 2027-01-02 at 09:49 UTC by the owner, run [53280547135](https://github.com/samjuniors/OrbitCore/actions/runs/53280547135), and marked latest. Tag `v0.36.1` points to the merge commit. The stable label is not a security or production certificate.
 
 v0.36.0 is a published prerelease, and the release workflow cannot turn a published prerelease into a stable release. v0.36.1 is v0.36.0 plus fixes, meant for the stable channel. Evidence for v0.36.0 itself is in [RELEASE-ACCEPTANCE-v0.36.0.md](RELEASE-ACCEPTANCE-v0.36.0.md).
 
@@ -44,6 +44,16 @@ Found in a review of the v0.36.0 runtime changes by Claude, which wrote part of 
 | Claude Code, multi-step task | The same | PASS: two tasks, each done by its own Orbit software-engineer agent, went from plan to `REVIEW_ACCEPTED` with real test evidence. The checkpoint was saved between the report and the acceptance, the case that failed in v0.36.0. No failed Orbit call, 6 tests pass |
 | Security review by Codex CLI 0.174.0, read-only | The PC, this branch at `d31b186` | One finding, MEDIUM by its rating: `npm run dev` passes the preview check although the project's own script may listen on every network interface. Checked in the code: true, and already documented in [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) and [SECURITY.md](../SECURITY.md). A preview runs the project's code as the user after a confirmation, so a hostile script gains nothing new; an honest one can expose the app to the local network. Not changed in this version, and named in the release notes. Nothing else reported |
 
+### After publication, 2027-01-02
+
+| Check | Where | Result |
+| --- | --- | --- |
+| Tag, stable channel, latest, 4 packages and 4 checksums | GitHub | PASS. The packages are byte for byte the ones built separately from a fresh clone of `1d4ac48` |
+| Clean install of the published ZIP, throwaway profile | Linux and `DESKTOP-4MRHICM` | PASS, server 0.36.1 with 61 tools |
+| The published Claude Desktop file | The same | PASS: version 0.36.1 and the server starts. Not installed in the Claude Desktop app |
+| v0.36.0 finds v0.36.1 and updates itself | The same | PASS: notice, `--check`, preview and `--apply`; a checkpoint and a saved memory are kept |
+| The install, update and uninstall commands in the README | The same | PASS |
+
 ## Rows that had to close before `stable`
 
 Gate C of [RELEASE-PROCESS.md](RELEASE-PROCESS.md): each row needs PASS, or a waiver by the owner with its date and scope in this table.
@@ -75,3 +85,4 @@ Closed since v0.36.0: the new repository row (PASS there) and the real browser r
   4. the old MCP crash, whose cause was never proven (#188).
 
   The decision covers only these rows. It is not a merge or a publication approval.
+- 2027-01-02: asked whether to merge v0.36.1 into `main`, the owner answered "Merge it", and then started the release workflow for `stable`.
