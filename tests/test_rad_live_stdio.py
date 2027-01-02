@@ -35,7 +35,7 @@ class RADLiveStdioTests(unittest.TestCase):
         }
 
     def run_host(self, mode, requests, *, trusted_roots=None):
-        env = {**os.environ,
+        env = {"ORBIT_UPDATE_HOME": str(self.temp), **os.environ,
                "ORBIT_DEFENSE_MODE": mode,
                "ORBIT_TRUSTED_ROOTS": trusted_roots or str(self.temp),
                "ORBIT_LOCAL_DB": str(self.temp / "test.sqlite3")}

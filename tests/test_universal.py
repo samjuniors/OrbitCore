@@ -195,7 +195,7 @@ class UniversalSetupTests(unittest.TestCase):
         def rpc(msgs):
             lines=''.join(json.dumps(x)+'\n' for x in msgs)
             run=subprocess.run([exe,str(server)],input=lines,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,
-                env={**os.environ,'ORBIT_LOCAL_DB':str(db)},timeout=12)
+                env={'ORBIT_UPDATE_HOME':self.t.name,**os.environ,'ORBIT_LOCAL_DB':str(db)},timeout=12)
             if os.environ.get('ORBIT_MCP_STRESS_LOGS') == '1':
                 print(f'[mcp-child] returncode={run.returncode}', file=sys.stderr)
                 if run.stderr:
@@ -444,7 +444,7 @@ class UniversalSetupTests(unittest.TestCase):
         installer.install(installer.plan(self.project,['codex'],scope='project'))
         exe=installer.python_binary();server=installer.runtime_folder()/'orbit_mcp.py'
         msgs=[{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'orbit_capability_select','arguments':{'project_root':str(self.project),'objective':'polish frontend design'}}}]
-        p=subprocess.run([exe,str(server)],input=json.dumps(msgs[0])+'\n',text=True,capture_output=True,timeout=12,env={**os.environ,'ORBIT_LOCAL_DB':str(Path(self.t.name)/'test2.sqlite')})
+        p=subprocess.run([exe,str(server)],input=json.dumps(msgs[0])+'\n',text=True,capture_output=True,timeout=12,env={'ORBIT_UPDATE_HOME':self.t.name,**os.environ,'ORBIT_LOCAL_DB':str(Path(self.t.name)/'test2.sqlite')})
         self.assertEqual(p.returncode,0,p.stderr)
         result=json.loads(json.loads(p.stdout)['result']['content'][0]['text'])
         self.assertEqual(result['recommended_action'],'BROWSE_OFFICIAL_SOURCES_AND_REQUEST_APPROVAL')

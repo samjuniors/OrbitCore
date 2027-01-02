@@ -134,7 +134,7 @@ class PreviewTests(unittest.TestCase):
             orbit_preview.stop(self.project, {'preview_id': self.preview_id, 'confirm_stop': True})
 
     def test_stdio_mcp_lifecycle(self):
-        env={**os.environ,'ORBIT_LOCAL_DB':str(Path(self.tmp.name)/'private.sqlite')}
+        env={'ORBIT_UPDATE_HOME':self.tmp.name,**os.environ,'ORBIT_LOCAL_DB':str(Path(self.tmp.name)/'private.sqlite')}
         messages=[]
         def req(i,name,args):
             return {'jsonrpc':'2.0','id':i,'method':'tools/call','params':{'name':name,'arguments':args}}

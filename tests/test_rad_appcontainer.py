@@ -39,6 +39,9 @@ class AppContainerGateTests(unittest.TestCase):
         self.addCleanup(self.restore)
         orbit_preview.PREVIEW_ISOLATION_MODE = "appcontainer-required"
         orbit_preview.PREVIEW_PROFILE_BINDINGS = "{}"
+        logs = patch.dict(os.environ, {"ORBIT_PREVIEW_LOG_HOME": str(self.temp / "preview-logs")})
+        logs.start()
+        self.addCleanup(logs.stop)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]

@@ -162,7 +162,7 @@ class ProtocolValidationTests(unittest.TestCase):
             result = subprocess.run(
                 [sys.executable, str(ROOT / 'source/runtime/orbit_mcp.py')],
                 input=b''.join(frames), capture_output=True, timeout=10,
-                env={**os.environ, 'ORBIT_LOCAL_DB': str(Path(tmp) / 'memory.sqlite3')})
+                env={'ORBIT_UPDATE_HOME': tmp, **os.environ, 'ORBIT_LOCAL_DB': str(Path(tmp) / 'memory.sqlite3')})
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         replies = [json.loads(line) for line in result.stdout.splitlines()]
         self.assertEqual(len(replies), 6)
