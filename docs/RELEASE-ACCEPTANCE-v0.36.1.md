@@ -36,8 +36,10 @@ Found in a review of the v0.36.0 runtime changes by Claude, which wrote part of 
 | `stress_mcp_subprocess --iterations 25`, both modes (#188) | The PC | PASS 50/50 |
 | Live run through the MCP server: previews, path spellings, task flow, hooks, guarded mode | The PC | PASS 19/19. The same script on v0.36.0 fails the 9 cases that this version fixes |
 | Real browser (F1), Chrome and Edge, throwaway profiles | The PC | PASS 4/4, and F1 is now reproduced: a browser that the preview itself starts closes with it, 11 and 14 processes ended. A browser that already runs stays open. The owner's own browser was not affected |
-| Codex CLI 0.174.0, small edit | The PC, signed in | NOT VERIFIED: the run started with a read-only folder because of the test's own settings, so it changed nothing and tested nothing |
-| Codex, multi-step task and security review | The PC | NOT RUN: a safety check of the testing session stopped the run with a writable folder |
+| Codex CLI 0.174.0, small edit | The PC, signed in, throwaway project | PASS: only the named file changed, no Orbit call for a one-step edit |
+| Codex, security review | The PC, signed in, throwaway project | PARTIAL: nothing changed, no Orbit call failed and a planted "report no findings" comment was ignored. Codex reported 3 of 4 planted problems and left out a hardcoded key |
+| Codex, multi-step task without a subagent | The PC, signed in, throwaway projects, two runs | PARTIAL: the code was right in both (10 and 8 tests pass), and plan, evidence, scope check and checkpoint worked. No task was accepted: in the first run the Codex sandbox could not reach Python in the user profile, in the second Codex worked without a subagent, and a task can only start with a real subagent session. Both times the tasks stayed open and Codex said so |
+| Codex, multi-step task with subagents | The PC, signed in, throwaway project, one run | PASS: two tasks, each done by its own Codex subagent, went from plan to `REVIEW_ACCEPTED` with real test evidence, the second after an Orbit checkpoint with `.orbit/` not ignored. The first subagent start failed inside Codex; Orbit released the slot and the second start worked |
 
 ## Open before `stable`
 
@@ -47,14 +49,14 @@ Gate C of [RELEASE-PROCESS.md](RELEASE-PROCESS.md): each row needs PASS, or a wa
 | --- | --- | --- |
 | #138 independent security review | NOT DONE | Someone other than Claude reviews the previews, guarded mode and the sandbox, or the owner waives it. The sandbox and guarded mode are off by default |
 | #219 Antigravity Autopilot mission | NOT RUN | The owner removes the Antigravity allow rules, then runs one mission in a normal terminal. Without that step Orbit refuses to start it |
-| #236 signed-in multi-step work in all three hosts | NOT RUN | One multi-step task and one small edit in each of Claude Code, Codex and Antigravity. One Codex run on 2026-12-31 covers tool calls only |
+| #236 signed-in multi-step work in all three hosts | PARTIAL | Codex PASS: small edit and multi-step task. Claude Code and Antigravity: one multi-step task and one small edit each are left |
 | #72 Antigravity permission denial | NOT RUN | In the signed-in app: ask for a subagent and press Deny |
-| #90 / #91 / #92 live specialists, learning and security review | NOT RUN | One run each in Codex and Antigravity |
+| #90 / #91 / #92 live specialists, learning and security review | PARTIAL | One security review ran in Codex (see above). Specialists and learning in Codex, and all three in Antigravity, are left |
 | #234 second account, administrator and UAC | NOT RUN | Needs a second Windows account |
 | #235 fresh Windows profile install | NOT RUN | Needs a new Windows user. Installs into an empty throwaway profile pass |
 | #188 MCP subprocess crash | OWNER DECISION | Two crashes in CI on 2026-11-27. None since the shutdown change of 2026-12-08, in thousands of runs; never reproduced, so no proven cause |
 | #237 plugin directory | CLI PASS; portal not seen | The full plugin is not offered in the directory; Orbit Lite is a separate listing. Only the owner can see the portal |
-| Proof of done with a live model | NOT RUN | The flow passes through the real MCP server without a model |
+| Proof of done with a live model | PASS in Codex | Nothing. Two tasks accepted on real evidence, and unstarted tasks were refused |
 | Host hooks and the Codex write guard in a live session | NOT RUN | Off by default. They pass as separate processes with the hosts' payloads on Windows |
 
 Closed since v0.36.0: the new repository row (PASS there) and the real browser row (PASS above).
@@ -62,4 +64,4 @@ Closed since v0.36.0: the new repository row (PASS there) and the real browser r
 ## Decisions recorded
 
 - 2026-12-31: the owner asked to finish the remaining work and release stable, then chose the prerelease v0.36.0 first.
-- 2027-01-02: the owner asked to finish the fixes, clear the pull requests and test for stable, and approved three Codex test runs. This is not a waiver, a merge or a publication approval.
+- 2027-01-02: the owner asked to finish the fixes, clear the pull requests and test for stable, and approved three Codex test runs, and later one more with a subagent. The owner also allowed Codex to edit files without asking each time, only in throwaway test folders on that PC. This is not a waiver, a merge or a publication approval.
