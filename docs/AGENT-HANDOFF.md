@@ -12,7 +12,7 @@
 - Latest observed main CI: run [52993359211](https://github.com/samjuniors/OrbitCore/actions/runs/52993359211), SUCCESS on `3169048`. Green CI does not establish signed-in host acceptance or stable release readiness.
 - `VERSION` 0.36.0, `NEXT_VERSION` 0.37.0, 61 MCP tools. The owner requested completion of remaining gates and stable promotion, but that request is not a waiver of open risks or authorization to publish stable.
 - Evidence and open rows: [RELEASE-ACCEPTANCE-v0.36.0.md](RELEASE-ACCEPTANCE-v0.36.0.md). Scope: [NEXT-VERSION.md](NEXT-VERSION.md).
-- Next: reconcile the acceptance record to the published prerelease, then complete each remaining stable gate with exact evidence or a dated owner waiver. Do not publish stable without explicit authorization.
+- Next: complete each remaining stable gate with exact evidence or a dated owner waiver. Do not publish stable without explicit authorization.
 
 ### 2026-12-31 — open PR clean-up in the previous repository (owner request)
 
