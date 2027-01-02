@@ -22,16 +22,18 @@ py -3.12 .\orbit_setup.py install --scope machine --hosts antigravity codex
 py -3.12 .\orbit_setup.py install --scope machine --hosts antigravity codex --apply
 ```
 
-The **v0.32.0 ZIP** also includes `Orbit.ps1` and the release-aware `orbit_cli.py`. Its default channel is **stable**. To install the **exact v0.32.0 published prerelease**, specify both `--channel candidate` and `--version 0.32.0`:
+The ZIP also includes `Orbit.ps1` and the release-aware `orbit_cli.py`. Its default channel is **stable**. To install an **exact published version**, name it with `--version`; for a published prerelease, add `--channel candidate`:
 
 ```powershell
-.\Orbit.ps1 install --channel candidate --version 0.32.0 --hosts antigravity codex
-.\Orbit.ps1 install --channel candidate --version 0.32.0 --hosts antigravity codex --apply
+.\Orbit.ps1 install --version 0.36.1 --hosts antigravity codex
+.\Orbit.ps1 install --version 0.36.1 --hosts antigravity codex --apply
 ```
 
 If PowerShell policy blocks the local script, use `py -3.12 .\orbit_cli.py` with the same arguments instead. Do not weaken Windows execution policy.
 
 ## 3. Update after the first installation (no new ZIP required)
+
+**Coming from v0.35.2 or earlier, v0.34.0 included:** those versions look for updates at Orbit's previous address and will not find newer releases. Update once by hand: download the current ZIP and run it over your installation as in section 1. Your saved memory is kept.
 
 The installer places launchers in `%USERPROFILE%\.orbit-universal\bin` for the current OS account. It does not modify PATH automatically.
 
@@ -44,17 +46,17 @@ The installer places launchers in `%USERPROFILE%\.orbit-universal\bin` for the c
 & "$HOME\.orbit-universal\bin\orbit.cmd" status
 & "$HOME\.orbit-universal\bin\orbit.cmd" doctor
 
-# Check the newest published prerelease without installing:
-& "$HOME\.orbit-universal\bin\orbit.cmd" update --channel candidate --check
+# Check the newest stable release without installing:
+& "$HOME\.orbit-universal\bin\orbit.cmd" update --check
 
 # Check the package and intended scope without executing its installer:
-& "$HOME\.orbit-universal\bin\orbit.cmd" update --channel candidate --hosts antigravity codex
+& "$HOME\.orbit-universal\bin\orbit.cmd" update --hosts antigravity codex
 
 # Apply only after reviewing the official release:
-& "$HOME\.orbit-universal\bin\orbit.cmd" update --channel candidate --hosts antigravity codex --apply
+& "$HOME\.orbit-universal\bin\orbit.cmd" update --hosts antigravity codex --apply
 ```
 
-Use `--channel stable` for published stable releases. **Stable is the CLI default; candidate requires an explicit opt-in.** If a newer prerelease is already installed, choosing the older stable channel does **not** silently downgrade it. **Historical v0.31 updater limitation:** an older stable-channel `--check` can return a downgrade-block error even though no update is applied. Use `--channel candidate` to check the prerelease track; [PR #106](https://github.com/samjuniors/Orbit-Core/pull/106) proposes a friendlier read-only result for a future release. `--version X.Y.Z` selects an exact published release on its channel; `--expect-version X.Y.Z` pins an earlier approved check.
+**Stable is the CLI default; `--channel candidate` is an explicit opt-in** and shows only published prereleases, so go back to stable to get a newer stable release. If a newer prerelease is already installed, choosing the older stable channel does **not** silently downgrade it. `--version X.Y.Z` selects an exact published release on its channel; `--expect-version X.Y.Z` pins an earlier approved check.
 
 **CMD:** Call `"%USERPROFILE%\.orbit-universal\bin\orbit.cmd"` directly with the same subcommand options (omit PowerShell's `&`).
 
@@ -62,14 +64,14 @@ Use `--channel stable` for published stable releases. **Stable is the CLI defaul
 
 ## 4. Uninstall a selected host; keep project memory
 
-With the v0.31.0 release-aware CLI, preview before removing only selected Orbit host integrations:
+Preview before removing only selected Orbit host integrations:
 
 ```powershell
-& "$HOME\.orbit-universal\bin\orbit.cmd" uninstall --channel candidate --version 0.32.0 --hosts codex
-& "$HOME\.orbit-universal\bin\orbit.cmd" uninstall --channel candidate --version 0.32.0 --hosts codex --apply
+& "$HOME\.orbit-universal\bin\orbit.cmd" uninstall --hosts codex
+& "$HOME\.orbit-universal\bin\orbit.cmd" uninstall --hosts codex --apply
 ```
 
-Use your **actual installed published release version and its channel**. For a previous v0.30.0 installation, extract its matching checksum-verified ZIP and use `py -3.12 .\orbit_setup.py uninstall --scope machine --hosts antigravity codex` to preview; repeat with `--apply` only after review.
+This uses the uninstaller of your **installed version**; add `--channel candidate` if that is a prerelease. For v0.35.2 or earlier, extract its matching checksum-verified ZIP and use `py -3.12 .\orbit_setup.py uninstall --scope machine --hosts antigravity codex` to preview; repeat with `--apply` only after review.
 
 A scoped uninstall preserves shared runtime, SQLite memory, project checkpoints, other MCP services and owner files. The separate `clean` operation may be destructive. There is **no automatic database-schema downgrade**; take compatible backups before considering an older release.
 
