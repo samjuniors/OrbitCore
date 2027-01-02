@@ -4,6 +4,14 @@
 
 ## Current snapshot
 
+### 2027-01-02 — v0.36.1 candidate for stable
+
+- Branch `release/v0.36.1-candidate`, draft PR #8: fixes on top of v0.36.0, no new features. NOT merged, NOT published. Marketplace users install from `main`, so merge it as a whole and only on the owner's word.
+- Worst bug fixed: after an Orbit checkpoint, no task could be accepted in a project that does not ignore `.orbit/` (v0.35.2 and v0.36.0).
+- PR #7 is merged as `866c71a`. No other pull request is open.
+- Evidence and open rows: [RELEASE-ACCEPTANCE-v0.36.1.md](RELEASE-ACCEPTANCE-v0.36.1.md).
+- Next: the owner decides on the merge, then on each open row, then starts the release workflow for `stable`.
+
 ### 2027-01-01 — v0.36.0 prerelease published; stable gates remain open
 
 - **This repository, samjuniors/OrbitCore, replaces samjuniors/Orbit-Core**, which GitHub has locked. Files, commit texts and dates are the same. Author metadata was normalized in a few commits of 2026-12-08, so commits after that have new hashes: hashes and issue or PR numbers in older notes belong to the previous repository.
