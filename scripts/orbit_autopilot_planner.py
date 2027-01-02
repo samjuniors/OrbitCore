@@ -39,7 +39,8 @@ def planner_prompt(goal):
         "Goal: %s\n\n"
         "Rules: each task names the exact repository-relative files or folders (folders end "
         "with '/') it may write, including its tests; keep write paths minimal; use "
-        "depends_on for ordering; roles are one of: %s.\n"
+        "depends_on for ordering; roles are one of: %s. Never ask a task to run a command or "
+        "tests: the agents cannot, and Orbit runs the tests after each task.\n"
         "Reply with ONE JSON object in a ```json fenced block, exactly this shape:\n"
         '{"tasks": [{"key": "short-slug", "role": "backend", "goal": "what to change and '
         'how it is tested", "write_paths": ["src/x.py", "tests/test_x.py"], '

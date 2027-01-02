@@ -51,6 +51,11 @@ def setUpModule():
 
 
 class ParseAndValidateTests(unittest.TestCase):
+    def test_planner_is_told_that_tasks_cannot_run_tests(self):
+        prompt = planner.planner_prompt("Fix the discount")
+        self.assertIn("Goal: Fix the discount", prompt)
+        self.assertIn("Never ask a task to run a command or tests", prompt)
+
     def test_last_fenced_json_block_wins(self):
         text = '```json\n{"tasks": []}\n```\nrevised:\n```json\n{"tasks": [1]}\n```'
         self.assertEqual(planner.parse_plan(text), {"tasks": [1]})

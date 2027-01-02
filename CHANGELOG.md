@@ -53,6 +53,7 @@ Proposed future changes require separate owner review.
 - **One folder, one task list on Windows.** The same project opened as `C:\app` and `\\?\C:\app` had two separate task lists, so two agents could reserve the same files, and the second spelling passed the check that refuses your home and settings folders. Both spellings now mean the same project. A network path that points back to this computer, such as `\\localhost\C$\app`, is refused; use the drive path.
 - **Stricter preview commands.** Inline code could slip past the check behind another option, as in `python -W ignore -c ...`, `node -pe ...` or `node --eval=...`, and `bun x` or `bun install` could fetch packages. These are refused now. A preview still had to be confirmed first. Earlier versions are affected.
 - **The limit of three previews also counts a server whose launcher has already exited** (Windows).
+- **Antigravity Autopilot worker (development script, not installed by setup).** The worker may only edit files, but nothing told it so. It tried to run the tests, was denied, and the mission stopped before any edit. It is now told that it has no terminal and that the tests run afterwards.
 
 ### Install and upgrade
 

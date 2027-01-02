@@ -48,7 +48,7 @@ Gate C of [RELEASE-PROCESS.md](RELEASE-PROCESS.md): each row needs PASS, or a wa
 | Row | Status | What is left |
 | --- | --- | --- |
 | #138 independent security review | NOT DONE | Someone other than Claude reviews the previews, guarded mode and the sandbox, or the owner waives it. The sandbox and guarded mode are off by default |
-| #219 Antigravity Autopilot mission | NOT RUN | The owner removes the Antigravity allow rules, then runs one mission in a normal terminal. Without that step Orbit refuses to start it |
+| #219 Antigravity Autopilot mission | BLOCKED, fix made, rerun left | The owner had the 11 Antigravity allow rules on `DESKTOP-4MRHICM` removed and ran one mission on 2027-01-02. Codex planned it, the typed approval was taken, and the Antigravity worker was denied `npm test` and ended before any edit. Orbit recorded `BLOCKED` and accepted nothing. The worker and planner prompts are fixed. Left: one mission that completes. This supervisor is a development script that setup does not install |
 | #236 signed-in multi-step work in all three hosts | PARTIAL | Codex PASS: small edit and multi-step task. Claude Code and Antigravity: one multi-step task and one small edit each are left |
 | #72 Antigravity permission denial | NOT RUN | In the signed-in app: ask for a subagent and press Deny |
 | #90 / #91 / #92 live specialists, learning and security review | PARTIAL | One security review ran in Codex (see above). Specialists and learning in Codex, and all three in Antigravity, are left |

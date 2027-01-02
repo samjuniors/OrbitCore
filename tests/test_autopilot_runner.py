@@ -650,7 +650,12 @@ class AutopilotRunnerTests(unittest.TestCase):
                 agy._antigravity_process(work, "Fixture task", logdir, "agy")
                 argv = spawn.call_args.args[0]
                 self.assertEqual(spawn.call_args.kwargs["cwd"], str(work))
-            self.assertEqual(argv, ["agy", "-p", "Fixture task", "--output-format", "json",
+            # A denied command ends the headless turn before any edit, so the worker is told
+            # not to try one, also when the planned goal says "verify with the test command".
+            self.assertIn("This session has no terminal. Any command, including tests, is denied",
+                          argv[2])
+            self.assertEqual(argv, ["agy", "-p", "Fixture task" + agy.EDIT_ONLY_NOTE,
+                                    "--output-format", "json",
                                     "--mode", "accept-edits", "--sandbox",
                                     "--settings", '{"toolPermission":"request-review"}',
                                     "--project", "default-cli-project"])
