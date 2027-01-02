@@ -78,7 +78,10 @@ Proposed future changes require separate owner review.
 - The local Autopilot runner does not take tasks with acceptance criteria yet.
 - The write guard hooks are mistake guards, not sandboxes: shell commands and package scripts can still write files.
 - **Agents rarely pick Orbit up on their own.** In the last adoption test, 1 of 6 multi-step Claude Code runs did. Name Orbit in your request or run `/orbit-core:orbit <task>`.
-- Guarded mode and the Windows sandbox are experimental and off by default, and the sandbox has had no independent security review.
+- Guarded mode and the Windows sandbox are experimental and off by default. Codex read the security-relevant code once, without changing it; no human expert has reviewed it.
+- **A project's own dev script can listen on your whole network.** Orbit checks the preview command, not what `npm run dev` starts. Check the script before you confirm a preview.
+- **Not tested live in this version:** a brand new Windows user account, two Windows accounts at the same time, using Orbit in Antigravity's own chat, pressing Deny on a subagent there, specialists, learning and the optional hooks. Automated tests cover the extras and the install into an empty profile, but not two accounts.
+- **An MCP server crash seen twice in our own CI on 2026-11-27** has not come back since a shutdown change on 2026-12-08, but its cause was never proven.
 - The [acceptance record](https://github.com/samjuniors/OrbitCore/blob/main/docs/RELEASE-ACCEPTANCE-v0.36.1.md) lists what has and has not been tested on live signed-in hosts.
 
 ## [0.36.0] — Proof of done (2026-12-31)

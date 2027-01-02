@@ -9,8 +9,8 @@
 - Branch `release/v0.36.1-candidate`, draft PR #8: fixes on top of v0.36.0, no new features. NOT merged, NOT published. Marketplace users install from `main`, so merge it as a whole and only on the owner's word.
 - Worst bug fixed: after an Orbit checkpoint, no task could be accepted in a project that does not ignore `.orbit/` (v0.35.2 and v0.36.0).
 - PR #7 is merged as `866c71a`. No other pull request is open.
-- Evidence and open rows: [RELEASE-ACCEPTANCE-v0.36.1.md](RELEASE-ACCEPTANCE-v0.36.1.md).
-- Next: the owner decides on the merge, then on each open row, then starts the release workflow for `stable`.
+- Evidence, and what the owner accepted as untested on 2027-01-02: [RELEASE-ACCEPTANCE-v0.36.1.md](RELEASE-ACCEPTANCE-v0.36.1.md). Live runs pass in Codex and Claude Code, and as an Antigravity Autopilot mission.
+- Next: the owner approves the merge, then starts the release workflow for `stable`.
 
 ### 2027-01-01 — v0.36.0 prerelease published; stable gates remain open
 
