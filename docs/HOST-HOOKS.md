@@ -43,8 +43,8 @@ Codex reads Claude-compatible hooks from `hooks.json` in a `.codex` folder: the 
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$HOME/.orbit-universal/0.36.0/orbit_session_hook.py\"",
-            "commandWindows": "py -3.12 \"%USERPROFILE%\\.orbit-universal\\0.36.0\\orbit_session_hook.py\"",
+            "command": "python3 \"$HOME/.orbit-universal/0.36.1/orbit_session_hook.py\"",
+            "commandWindows": "py -3.12 \"%USERPROFILE%\\.orbit-universal\\0.36.1\\orbit_session_hook.py\"",
             "timeout": 10
           }
         ]
@@ -74,8 +74,8 @@ The Codex `Stop` reminder is not offered yet: Codex documents `stop_hook_active`
     "hooks": [
       {
         "type": "command",
-        "command": "python3 \"$HOME/.orbit-universal/0.36.0/orbit_write_guard_hook.py\"",
-        "commandWindows": "py -3.12 \"%USERPROFILE%\\.orbit-universal\\0.36.0\\orbit_write_guard_hook.py\"",
+        "command": "python3 \"$HOME/.orbit-universal/0.36.1/orbit_write_guard_hook.py\"",
+        "commandWindows": "py -3.12 \"%USERPROFILE%\\.orbit-universal\\0.36.1\\orbit_write_guard_hook.py\"",
         "timeout": 10
       }
     ]

@@ -435,5 +435,45 @@ class ContainedFolderIdentityTests(unittest.TestCase):
             self.assertEqual(self.defense.mode_for(share), "CONTAINED")
 
 
+class ProjectRootSpellingTests(unittest.TestCase):
+    """One folder keeps one name, because that name is the key of its tasks."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / "project"
+        self.root.mkdir()
+
+    @unittest.skipUnless(os.name == "nt", "Windows path spellings")
+    def test_device_prefix_gives_the_same_root(self):
+        for prefix in ("\\\\?\\", "\\\\.\\", "//?/"):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(orbit_mcp.project_root({"project_root": prefix + str(self.root)}), self.root)
+        self.assertEqual(orbit_mcp.project_root({"project_root": str(self.root).upper()}), self.root)
+        with self.assertRaises(ValueError):  # the home folder is refused in this spelling too
+            orbit_mcp.project_root({"project_root": "\\\\?\\" + str(Path.home().resolve())})
+
+    @unittest.skipUnless(os.name == "nt", "Windows path spellings")
+    def test_tasks_of_both_spellings_share_one_ledger(self):
+        with patch.dict(os.environ, {"ORBIT_LOCAL_DB": str(self.root.parent / "orbit.sqlite3")}):
+            db = orbit_mcp.db_connect()
+        self.addCleanup(db.close)
+        plan = {"project": "demo", "task_key": "alpha", "step": "S1", "role": "backend",
+                "goal": "Edit one file in the fixture project", "write_paths": ["src/"],
+                "reason": "Both spellings must meet in one ledger"}
+        device = "\\\\?\\" + str(self.root)
+        saved = orbit_mcp.execute(db, "orbit_task_plan",
+                                  {**plan, "project_root": device, "confirm_write": True})
+        self.assertEqual(saved["status"], "PLANNED")
+        listed = orbit_mcp.execute(db, "orbit_task_list", {"project": "demo", "project_root": str(self.root)})
+        self.assertEqual(listed["count"], 1)
+
+    def test_network_names_of_this_computer(self):
+        for share in ("\\\\localhost\\C$\\x", "\\\\127.0.0.1\\C$\\x", "\\\\LOCALHOST\\share"):
+            self.assertTrue(orbit_mcp.THIS_PC_SHARE.match(share), share)
+        for other in ("\\\\server\\share", "\\\\wsl.localhost\\Ubuntu\\home", "C:\\localhost\\x"):
+            self.assertFalse(orbit_mcp.THIS_PC_SHARE.match(other), other)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -47,6 +47,13 @@ PROJECT_CONFIG_PATH = (Path.home() / ".gemini" / "config" / "projects"
 # Session-only override (agy --settings is "never saved"): every terminal command
 # that is not pre-approved needs review, which headless mode denies.
 SESSION_SETTINGS = {"toolPermission": "request-review"}
+# agy still offers its terminal tool, and a denied command ends the headless turn
+# before any edit (seen live on agy 1.6.7, 2027-01-02). So the worker is told.
+EDIT_ONLY_NOTE = (
+    "\nThis session has no terminal. Any command, including tests, is denied and ends the run "
+    "with nothing done. Use only the file reading and editing tools. Where the goal asks to run "
+    "or verify tests, write the tests but do not run them: they are run separately after you finish. "
+    "Report tests as not run.")
 # toolPermission values that never auto-run a terminal command outside the
 # sandbox. "always-proceed" and any unknown value are refused.
 SAFE_TOOL_PERMISSIONS = frozenset({"request-review", "proceed-in-sandbox", "strict"})
@@ -214,7 +221,7 @@ def _antigravity_command(agy_path, prompt):
     # --sandbox forces the terminal sandbox for this session only; settings.json is untouched.
     # --settings pins toolPermission for this session only; nothing is saved.
     # --project names the CLI project whose grants _project_hold checked.
-    return [agy_path, "-p", prompt, "--output-format", "json",
+    return [agy_path, "-p", prompt + EDIT_ONLY_NOTE, "--output-format", "json",
             "--mode", "accept-edits", "--sandbox",
             "--settings", json.dumps(SESSION_SETTINGS, separators=(",", ":")),
             "--project", CLI_PROJECT_ID]

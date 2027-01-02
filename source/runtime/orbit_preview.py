@@ -23,8 +23,16 @@ from orbit_windows_job import WindowsJob
 
 MAX_RUNNING = 3
 # Interpreter options that run inline code, preload arbitrary code, or open debug ports.
-NODE_BLOCKED = re.compile(r'^(?:-e|-p|-r|--eval|--print|--require|--import|--loader|--experimental-loader|--inspect(?:-brk|-wait)?(?:=.*)?|--input-type(?:=.*)?)$')
-PYTHON_CLUSTER_C = re.compile(r'^-[A-Za-z]*c[A-Za-z]*$')
+NODE_BLOCKED = re.compile(r'^(?:-p?e|-p|-r|--(?:eval|print|require|import|preload|loader|experimental-loader|input-type)(?:=.*)?|--inspect.*|inspect)$')
+# bun commands that run shell text or fetch packages instead of starting the project.
+BUN_BLOCKED = {'x', 'exec', 'repl', 'add', 'install', 'i', 'create'}
+# What a node or bun script argument looks like. Anything else after an option
+# may be that option's value, so the options behind it are checked as well.
+SCRIPT_FILE = re.compile(r'\.(?:[cm]?[jt]s|[jt]sx)$', re.I)
+# One python option may hold several letters; W, X, m and c use up the rest.
+PYTHON_CLUSTER_C = re.compile(r'^-[^-WXmc]*c')
+PYTHON_CLUSTER_M = re.compile(r'^-[^-WXmc]*m(.*)$')
+PYTHON_TAKES_VALUE = re.compile(r'^(?:-[^-WXmc]*[WX]|--check-hash-based-pycs)$')
 PUBLIC_BIND = re.compile(r'(?:^|[=:\s,])(?:0\.0\.0\.0|\[?::\]?)(?:$|[:/\s,])')
 # Windows runs .cmd and .bat launchers (npm, pnpm, yarn, some python shims)
 # through cmd.exe, which gives these characters a meaning of their own.
@@ -76,10 +84,9 @@ def check_health(path):
 
 
 def _loopback_bind(args):
-    for option, value in zip(args, args[1:]):
-        if option in ('--bind', '-b'):
-            return value in LOOPBACK
-    return any(a.startswith('--bind=') and a[7:] in LOOPBACK for a in args)
+    binds = [value for option, value in zip(args, args[1:]) if option in ('--bind', '-b')]
+    binds += [a[7:] for a in args if a.startswith('--bind=')]
+    return bool(binds) and all(value in LOOPBACK for value in binds)
 
 
 def check_batch_launcher(resolved, args):
@@ -111,21 +118,31 @@ def check_command(argv):
             raise ValueError('Preview must bind to loopback only; give --host a loopback address')
     if binary.startswith('python'):
         # Inspect only interpreter options (everything before the script or -m target).
-        for index, item in enumerate(argv[1:], 1):
-            if item.startswith('-m') or not item.startswith('-'):
-                module = item[2:] or argv[index + 1:index + 2]
-                if module in ('http.server', ['http.server']) and not _loopback_bind(argv[index:]):
+        options = iter(enumerate(argv[1:], 1))
+        for index, item in options:
+            if PYTHON_CLUSTER_C.match(item):
+                raise ValueError('python -c is not an approved preview command')
+            if PYTHON_TAKES_VALUE.match(item):
+                next(options, None)
+                continue
+            module = PYTHON_CLUSTER_M.match(item)
+            if module or not item.startswith('-'):
+                name = module and (module[1] or ''.join(argv[index + 1:index + 2]))
+                if name == 'http.server' and not _loopback_bind(argv[index:]):
                     raise ValueError('http.server listens on every network interface by default; '
                                      'add --bind 127.0.0.1')
                 break
-            if PYTHON_CLUSTER_C.match(item):
-                raise ValueError('python -c is not an approved preview command')
     if binary.startswith('node') or binary.startswith('bun'):
+        previous = ''
         for item in argv[1:]:
-            if not item.startswith('-'):
-                break
             if NODE_BLOCKED.match(item):
                 raise ValueError('Inline-code, preload and debugger options are not approved preview commands')
+            if not item.startswith('-'):
+                if binary.startswith('bun') and item in BUN_BLOCKED:
+                    raise ValueError('bun may only run the project here, not install or fetch packages')
+                if SCRIPT_FILE.search(item) or not previous.startswith('-') or '=' in previous:
+                    break
+            previous = item
     if binary.startswith('npm') or binary.startswith('pnpm') or binary.startswith('yarn'):
         if len(argv) < 3 or argv[1:3] not in (['run', 'dev'], ['run', 'start'], ['run', 'preview']):
             raise ValueError('Package-manager commands must be run dev/start/preview')
@@ -221,6 +238,8 @@ def start(root, a):
     if isolated_profile is None and occupied(port):
         return {'status':'PORT_IN_USE', 'port':port, 'notice':'Orbit will not adopt or terminate another process.'}
     active = sum(bool(row.get('isolation')) or row['proc'].poll() is None
+                 # A launcher can exit and leave its server running in the job.
+                 or bool(row.get('job') and row['job'].active_processes())
                  for row in SESSIONS.values())
     if active >= MAX_RUNNING:
         raise ValueError('Maximum active previews reached; stop an Orbit preview first')

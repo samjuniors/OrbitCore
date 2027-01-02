@@ -44,6 +44,46 @@ Proposed future changes require separate owner review.
 
 - Added a GitHub Sponsors funding configuration for `samjuniors` and an optional README support section. This documentation-only patch does not change runtime, package versions, tests or releases.
 
+## [0.36.1] — Fixes for stable (2027-01-02)
+
+### Highlights
+
+- **Tasks can be accepted again after a checkpoint.** Saving an Orbit checkpoint writes `.orbit/STATE.md`. In a project that does not ignore `.orbit/`, v0.35.2 and v0.36.0 then refused to accept every finished task, and v0.36.0 also reopened the evidence of read-only tasks. Orbit's own records no longer count as a change. An agent that reports an edit there is still refused.
+- **A refused acceptance says which file is in the way,** such as an uncommitted `AGENTS.md`, and what to do about it.
+- **One folder, one task list on Windows.** The same project opened as `C:\app` and `\\?\C:\app` had two separate task lists, so two agents could reserve the same files, and the second spelling passed the check that refuses your home and settings folders. Both spellings now mean the same project. A network path that points back to this computer, such as `\\localhost\C$\app`, is refused; use the drive path.
+- **Stricter preview commands.** Inline code could slip past the check behind another option, as in `python -W ignore -c ...`, `node -pe ...` or `node --eval=...`, and `bun x` or `bun install` could fetch packages. These are refused now. A preview still had to be confirmed first. Earlier versions are affected.
+- **The limit of three previews also counts a server whose launcher has already exited** (Windows).
+- **Antigravity Autopilot worker (development script, not installed by setup).** The worker may only edit files, but nothing told it so. It tried to run the tests, was denied, and the mission stopped before any edit. It is now told that it has no terminal and that the tests run afterwards.
+
+### Install and upgrade
+
+- Download `ORBIT-Universal-Setup-v0.36.1.zip` and its `.sha256` from [GitHub Releases](https://github.com/samjuniors/OrbitCore/releases), check the checksum, then run setup. Setup previews changes and asks before writing.
+- From v0.36.0: `orbit update`, or `/plugin marketplace update orbit-core` in Claude Code and then a restart.
+- **From v0.35.2 or earlier, including v0.34.0:** those versions ask the previous repository address, so update once by hand. Claude Code marketplace users run `/plugin marketplace remove orbit-core`, then `/plugin marketplace add samjuniors/OrbitCore` and `/plugin install orbit-core@orbit-core`, and restart. Read the 0.34.1 to 0.36.0 entries of the [changelog](https://github.com/samjuniors/OrbitCore/blob/main/CHANGELOG.md) too.
+- Claude Desktop users: install `ORBIT-Claude-Desktop-v0.36.1.mcpb`.
+- Python 3.10 to 3.13, as before.
+- If you copied a hook entry from [HOST-HOOKS.md](https://github.com/samjuniors/OrbitCore/blob/main/docs/HOST-HOOKS.md), change the version in its path to 0.36.1.
+
+### Compatibility
+
+- 61 MCP tools and the same database as v0.36.0. CI rehearses upgrades from 17 earlier versions, v0.24.1 to v0.36.0.
+- Evidence that a read-only task recorded with v0.36.0 reopens once (`SOURCE_CHANGED`) if git tracks files under `.orbit/`. Record it again.
+- On Windows, tasks saved under a `\\?\` path are not moved to the ordinary one.
+
+### Known limitations
+
+- **A dev server that opens a browser on Windows.** If no browser was running, that browser closes with the preview, including tabs opened since. Orbit sets `BROWSER=none`, which many tools respect but not all; turn off the tool's own open option. [LOCAL-PREVIEW.md](https://github.com/samjuniors/OrbitCore/blob/main/docs/LOCAL-PREVIEW.md) lists what stopping does not reach.
+- **Control files that changed during a task** (`AGENTS.md`, CI workflows, `.vscode/` and similar) hold its acceptance, whoever changed them. Commit or ignore them before you start.
+- **Evidence is what the agent reports.** Orbit does not run the checks. A waiver needs a person at a terminal, but Orbit cannot prove who typed. Files that git ignores are not covered.
+- The local Autopilot runner does not take tasks with acceptance criteria yet.
+- The write guard hooks are mistake guards, not sandboxes: shell commands and package scripts can still write files.
+- **Agents rarely pick Orbit up on their own.** In the last adoption test, 1 of 6 multi-step Claude Code runs did. Name Orbit in your request or run `/orbit-core:orbit <task>`.
+- Guarded mode and the Windows sandbox are experimental and off by default. Codex read the security-relevant code once, without changing it; no human expert has reviewed it.
+- **A project's own dev script can listen on your whole network.** Orbit checks the preview command, not what `npm run dev` starts. Check the script before you confirm a preview.
+- **Not tested live in this version:** a brand new Windows user account, two Windows accounts at the same time, using Orbit in Antigravity's own chat, pressing Deny on a subagent there, specialists, learning and the optional hooks. Automated tests cover the extras and the install into an empty profile, but not two accounts.
+- **An MCP server crash seen twice in our own CI on 2026-11-27** has not come back since a shutdown change on 2026-12-08, but its cause was never proven.
+- The [acceptance record](https://github.com/samjuniors/OrbitCore/blob/main/docs/RELEASE-ACCEPTANCE-v0.36.1.md) lists what has and has not been tested on live signed-in hosts.
+
 ## [0.36.0] — Proof of done (2026-12-31)
 
 ### Highlights

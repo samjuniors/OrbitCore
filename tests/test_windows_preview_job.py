@@ -145,6 +145,7 @@ class WindowsPreviewJobTests(unittest.TestCase):
                 self.assertTrue(orbit_preview.occupied(self.port))
                 session = orbit_preview.SESSIONS[(str(self.root), self.preview_id)]
                 self.assertIsNotNone(session["proc"].poll(), "the launcher should have exited")
+                self.assertGreaterEqual(session["job"].active_processes(), 1)
                 done = orbit_preview.stop(self.root, {"preview_id": self.preview_id, "confirm_stop": True})
                 self.assertEqual(done["status"], "STOPPED", done)
                 self.assertFalse(orbit_preview.occupied(self.port))

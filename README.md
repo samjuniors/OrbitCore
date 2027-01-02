@@ -11,7 +11,7 @@ Orbit connects to the coding environment you already use. It helps turn requirem
 **[Get started](#quick-start) · [Claude Code plugin](#claude-code-install-as-a-plugin) · [How it works](#how-it-works) · [Documentation](#documentation) · [AI agent handoff](docs/AGENT-HANDOFF.md) · [Roadmap](docs/NEXT-VERSION.md) · [Releases](https://github.com/samjuniors/OrbitCore/releases)**
 
 > [!IMPORTANT]
-> **Publication and safety:** See the [GitHub Releases page](https://github.com/samjuniors/OrbitCore/releases) for the current published releases, channel tags (stable vs. prerelease), and verified `.sha256` downloads. A prerelease is not a production certification, and a stable-channel label is not a security or production certificate either. Check the individual release notes and [release acceptance records](docs/RELEASE-ACCEPTANCE-v0.36.0.md) for genuine IDE permissions, installation/rollback, security and cross-device limitations. Orbit does not infer live-host acceptance from green CI.
+> **Publication and safety:** See the [GitHub Releases page](https://github.com/samjuniors/OrbitCore/releases) for the current published releases, channel tags (stable vs. prerelease), and verified `.sha256` downloads. A prerelease is not a production certification, and a stable-channel label is not a security or production certificate either. Check the individual release notes and [release acceptance records](docs/RELEASE-ACCEPTANCE-v0.36.1.md) for genuine IDE permissions, installation/rollback, security and cross-device limitations. Orbit does not infer live-host acceptance from green CI.
 
 ## Why Orbit Core?
 
@@ -229,7 +229,7 @@ The CI matrix covers Ubuntu with Python **3.10–3.13** and Windows with Python 
 | [Security](SECURITY.md) | Threat boundaries, approval caveats and known gaps |
 | [Roadmap](docs/NEXT-VERSION.md) | M1–M5 implementation and outstanding acceptance gates |
 | [Release and QA checklist](docs/RELEASE-PROCESS.md) | Repeatable checks and automatic publication workflow for every version |
-| [Release acceptance](docs/RELEASE-ACCEPTANCE-v0.36.0.md) | v0.36.0 evidence and remaining host gates ([v0.34.0](docs/RELEASE-ACCEPTANCE-v0.34.0.md), [v0.32.0](docs/RELEASE-ACCEPTANCE-v0.32.0.md), [v0.31.0](docs/RELEASE-ACCEPTANCE-v0.31.0.md)) |
+| [Release acceptance](docs/RELEASE-ACCEPTANCE-v0.36.1.md) | v0.36.1 evidence and remaining host gates ([v0.36.0](docs/RELEASE-ACCEPTANCE-v0.36.0.md), [v0.34.0](docs/RELEASE-ACCEPTANCE-v0.34.0.md), [v0.32.0](docs/RELEASE-ACCEPTANCE-v0.32.0.md), [v0.31.0](docs/RELEASE-ACCEPTANCE-v0.31.0.md)) |
 | [Changelog](CHANGELOG.md) | Recorded source and release changes |
 
 ## Security and project status

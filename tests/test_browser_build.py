@@ -11,6 +11,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'source/runtime'))
 import orbit_build,orbit_browser,orbit_preview,orbit_mcp
@@ -48,6 +49,7 @@ class BuildBrowserTests(unittest.TestCase):
         self.env=os.environ.get('ORBIT_QA_HOME')
         os.environ['ORBIT_QA_HOME']=str(Path(self.temp.name)/'qa')
         self.addCleanup(lambda:os.environ.pop('ORBIT_QA_HOME',None) if self.env is None else os.environ.__setitem__('ORBIT_QA_HOME',self.env))
+        logs=patch.dict(os.environ,{'ORBIT_PREVIEW_LOG_HOME':str(Path(self.temp.name)/'logs')});logs.start();self.addCleanup(logs.stop)
         with socket.socket() as s:
             s.bind(('127.0.0.1',0));self.port=s.getsockname()[1]
         self.pa={'preview_id':'browser-test','port':self.port,'command':[sys.executable,'-m','http.server',str(self.port),'--bind','127.0.0.1']}

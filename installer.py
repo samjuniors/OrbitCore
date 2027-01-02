@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
-VERSION = '0.36.0'
+VERSION = '0.36.1'
 SERVER = "orbit-core-native"
 HOSTS = ("antigravity", "codex", "claude-code", "vscode")
 SCOPES = ("machine", "project")
@@ -106,6 +106,9 @@ OLD_STOCK_SHA256 = {
     'bdc655181cab355f3269f1691b2c492b124dd42261c19dce53413b10c091483f',  # frontend, CRLF
     '08c46fda5443aa0a8a92c334bc8a3ca2fa23ad618f3c55391f86aa2905f8a3c9',  # qa, LF
     '5c0295bb6ed7c7ec33ce2d352323d2d4133a20e71568be30e2dc635b09379403',  # qa, CRLF
+    # v0.36.0 task guide, replaced in v0.36.1.
+    'b49dd13c0fda7833e177de1189c7d17259c5aabc470a0624a499a158c237c114',  # v0.36.0 TASK-LIFECYCLE.md, LF
+    '8c5f527e222e312963fc1b5627a1f3c66353aa748c2e1e81f4c6fe202f67ac6a',  # v0.36.0 TASK-LIFECYCLE.md, CRLF
     # v0.32.0 to v0.35.2 shipped one identical updater, which asks the previous
     # repository address. Without these two an upgrade refuses to replace it.
     '766526526f1a6a1c2a88a724fd2bd200eddb27c7bd25be7b6b122ff2323b529a',  # orbit_cli.py, LF

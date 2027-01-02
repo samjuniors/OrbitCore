@@ -36,7 +36,7 @@ class AppContainerStdioTests(unittest.TestCase):
                 "command": command, "port": self.port, "confirm_run": True,
             }},
         }
-        env = {**os.environ,
+        env = {"ORBIT_UPDATE_HOME": str(self.root.parent), **os.environ,
                "ORBIT_DEFENSE_MODE": defense,
                "ORBIT_PREVIEW_ISOLATION": mode,
                "ORBIT_APPCONTAINER_PROFILES": profiles,

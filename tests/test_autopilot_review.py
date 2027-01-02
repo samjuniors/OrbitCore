@@ -29,6 +29,15 @@ def accept(_path, prompt, _cwd):
     return "Looks correct and in scope.\nVERDICT: ACCEPT"
 
 
+def setUpModule():
+    # A run keeps its isolated clone for review, so give the clones of these
+    # tests one folder that goes away with them.
+    folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    unittest.addModuleCleanup(folder.cleanup)
+    unittest.addModuleCleanup(setattr, tempfile, "tempdir", tempfile.tempdir)
+    tempfile.tempdir = folder.name
+
+
 class VerdictTests(unittest.TestCase):
     def test_only_a_final_exact_verdict_line_counts(self):
         self.assertEqual(review.parse_verdict("ok\nVERDICT: ACCEPT"), ("ACCEPT", "ok"))

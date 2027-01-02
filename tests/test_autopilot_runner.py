@@ -23,6 +23,15 @@ import orbit_autopilot_runner as runner
 import orbit_tasks
 
 
+def setUpModule():
+    # A run keeps its isolated clone for review, so give the clones of these
+    # tests one folder that goes away with them.
+    folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    unittest.addModuleCleanup(folder.cleanup)
+    unittest.addModuleCleanup(setattr, tempfile, "tempdir", tempfile.tempdir)
+    tempfile.tempdir = folder.name
+
+
 class FakeExited:
     pid = 987654
     returncode = 0
@@ -641,7 +650,12 @@ class AutopilotRunnerTests(unittest.TestCase):
                 agy._antigravity_process(work, "Fixture task", logdir, "agy")
                 argv = spawn.call_args.args[0]
                 self.assertEqual(spawn.call_args.kwargs["cwd"], str(work))
-            self.assertEqual(argv, ["agy", "-p", "Fixture task", "--output-format", "json",
+            # A denied command ends the headless turn before any edit, so the worker is told
+            # not to try one, also when the planned goal says "verify with the test command".
+            self.assertIn("This session has no terminal. Any command, including tests, is denied",
+                          argv[2])
+            self.assertEqual(argv, ["agy", "-p", "Fixture task" + agy.EDIT_ONLY_NOTE,
+                                    "--output-format", "json",
                                     "--mode", "accept-edits", "--sandbox",
                                     "--settings", '{"toolPermission":"request-review"}',
                                     "--project", "default-cli-project"])

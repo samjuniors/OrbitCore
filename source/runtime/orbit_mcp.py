@@ -54,7 +54,7 @@ except ImportError:  # pragma: no cover - packaged import guard
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '0.36.0'
+VERSION = '0.36.1'
 MAX_REQUEST_BYTES = 128 * 1024
 MAX_STATE_BYTES = 24000
 SUPPORTED_PROTOCOLS = ('2025-11-25', '2025-06-18', '2025-03-26')
@@ -103,12 +103,21 @@ def require_string(obj, name, max_len=4000):
     return s.strip()
 
 
+# A share on this computer names a folder that also has a drive path. Two names
+# would give one folder two task ledgers and two sets of write reservations.
+THIS_PC_SHARE = re.compile(
+    r'\\\\(?:localhost|127(?:\.\d+){3}|[0-]+1\.ipv6-literal\.net|'
+    + re.escape(os.environ.get('COMPUTERNAME') or 'localhost') + r')\\', re.I)
+
+
 def project_root(obj):
     raw = require_string(obj, 'project_root', 2000)
     p = Path(raw).expanduser()
     if not p.is_absolute() or '..' in p.parts or p.is_symlink():
         raise ValueError('project_root must be an absolute, normalized, non-symlink directory')
-    p = p.resolve(strict=True)
+    p = Path(orbit_tasks.plain_path(str(p.resolve(strict=True))))
+    if THIS_PC_SHARE.match(p.drive):
+        raise ValueError('project_root is a network path to this computer; use its drive path, such as C:\\project')
     if not p.is_dir() or p == Path(p.anchor) or p == Path.home().resolve():
         raise ValueError('Select a specific existing project directory')
     # A workspace path is selected by the host, not independently authorized by
@@ -1096,6 +1105,8 @@ def validate(name, args):
 
 def execute(conn, name, a, *, defense=None):
     validate(name,a)
+    if 'project_root' in a:
+        a = {**a, 'project_root': orbit_tasks.plain_path(a['project_root'])}
     if defense is not None:
         # Project roots are revalidated *before* a denial contributes to an
         # adaptive policy count. Arbitrary caller text cannot lock other roots.

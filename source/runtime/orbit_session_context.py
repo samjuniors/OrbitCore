@@ -25,6 +25,7 @@ from pathlib import Path
 
 import orbit_mcp
 import orbit_proof
+import orbit_tasks
 
 MAX_CONTEXT_BYTES = 2000
 MAX_PARENTS = 8
@@ -58,7 +59,7 @@ def _known_roots(conn):
 
 def _candidates(cwd):
     try:
-        current = Path(cwd).expanduser().resolve(strict=True)
+        current = Path(orbit_tasks.plain_path(cwd)).expanduser().resolve(strict=True)
     except (OSError, RuntimeError, TypeError, ValueError):
         return []
     found = []

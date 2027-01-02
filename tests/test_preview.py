@@ -95,8 +95,46 @@ class PreviewTests(unittest.TestCase):
             with self.subTest(health=bad):
                 with self.assertRaises(ValueError):orbit_preview.start(self.project,{**self.args,'health_path':bad})
 
+    def test_inline_code_cannot_hide_behind_another_option(self):
+        for bad in [
+            ['python', '-W', 'ignore', '-c', 'print(1)'], ['python', '-IX', 'dev', '-c', 'print(1)'],
+            ['python', '-c1'], ['python', '-Im', 'http.server'],
+            ['python', '-m', 'http.server', '--bind', '127.0.0.1', '--bind', '0.0.0.1'],
+            ['node', '-pe', '1'], ['node', '--eval=1'], ['node', '--require=./x.js', 'a.js'],
+            ['node', '-C', 'dev', '-e', '1'], ['node', '--title', 'x', '-p', '1'], ['node', 'inspect', 'a.js'],
+            ['bun', '--preload', './x.ts', 'a.ts'], ['bun', 'x', 'pkg'], ['bun', '--bun', 'install'],
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                orbit_preview.check_command(bad)
+        for good in [
+            ['python', '-W', 'ignore', 'app.py', '-c', 'config.ini'], ['python', '-um', 'app', '-c', 'x'],
+            ['python', '-X', 'dev', '-m', 'http.server', '--bind', '127.0.0.1'],
+            ['node', 'server.js', '-p', '3000'], ['node', '--watch', 'server.mjs', '-p', '3000'],
+            ['node', '--env-file=.env', 'server', '-p', '3000'], ['node', '-C', 'dev', 'server.js', '-e', 'qa'],
+            ['bun', 'run', 'dev', '-p', '3000'], ['bun', '--hot', 'server.ts', '-p', '3000'],
+        ]:
+            with self.subTest(good=good):
+                self.assertEqual(orbit_preview.check_command(good), good)
+
+    def test_a_preview_whose_launcher_exited_still_counts(self):
+        class Exited:
+            pid = 1
+            def poll(self): return 0
+        class Job:
+            def __init__(self, count): self.count = count
+            def active_processes(self): return self.count
+        def rows(count):
+            return {('other', f'p{n}'): {'proc': Exited(), 'job': Job(count)} for n in range(3)}
+        args = {**self.args, 'confirm_run': True}
+        with patch.object(orbit_preview, 'SESSIONS', rows(1)), \
+                self.assertRaisesRegex(ValueError, 'Maximum active previews'):
+            orbit_preview.start(self.project, args)
+        with patch.object(orbit_preview, 'SESSIONS', rows(0)):
+            self.assertEqual(orbit_preview.start(self.project, args)['status'], 'READY')
+            orbit_preview.stop(self.project, {'preview_id': self.preview_id, 'confirm_stop': True})
+
     def test_stdio_mcp_lifecycle(self):
-        env={**os.environ,'ORBIT_LOCAL_DB':str(Path(self.tmp.name)/'private.sqlite')}
+        env={'ORBIT_UPDATE_HOME':self.tmp.name,**os.environ,'ORBIT_LOCAL_DB':str(Path(self.tmp.name)/'private.sqlite')}
         messages=[]
         def req(i,name,args):
             return {'jsonrpc':'2.0','id':i,'method':'tools/call','params':{'name':name,'arguments':args}}

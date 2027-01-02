@@ -347,6 +347,30 @@ class DoneTimeFileCheckTests(TaskFixture):
         (workflows / "ci.yml").unlink()
         self.assertEqual(self.review()["status"], "REVIEW_ACCEPTED")
 
+    def test_orbit_checkpoint_does_not_block_acceptance(self):
+        self.running()
+        saved = self.call("orbit_project_checkpoint", milestone="M1", gate="G1", last_step="Edit",
+                          last_result="PASS", evidence="Fixture evidence", next_step="Review",
+                          expected_revision="MISSING", confirm_write=True)
+        self.assertEqual(saved["status"], "SAVED")
+        (self.root / "src" / "a.py").write_text("x\n", encoding="utf-8")
+        self.assertTrue(self.report_done(["src/a.py"])["scope_report"]["file_check"]["clean"])
+        self.assertEqual(self.review()["status"], "REVIEW_ACCEPTED")
+        # An agent that reports an edit of the folder is still refused.
+        check = orbit_write_guard.observe_changes(self.root, [".orbit/STATE.md"])
+        self.assertEqual(check["protected_paths"], [".orbit/STATE.md"])
+        # Git shows a link or file that is itself named .orbit; that is not a record.
+        self.assertFalse(orbit_write_guard._orbit_record(".orbit"))
+        self.assertFalse(orbit_write_guard._orbit_record("src/.orbit-notes/a.md"))
+
+    def test_refused_acceptance_names_the_changed_control_file(self):
+        self.running()
+        (self.root / "src" / "a.py").write_text("x\n", encoding="utf-8")
+        (self.root / "AGENTS.md").write_text("owner text\n", encoding="utf-8")
+        self.report_done(["src/a.py"])
+        with self.assertRaisesRegex(ValueError, "not clean.*AGENTS.md.*REWORK"):
+            self.review()
+
     def test_unreported_change_in_scope_holds_the_report(self):
         self.running()
         (self.root / "src" / "a.py").write_text("a\n", encoding="utf-8")
