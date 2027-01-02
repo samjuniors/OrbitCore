@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import unicodedata
 from datetime import datetime, timezone
@@ -48,6 +49,15 @@ PROTECTED_PREFIXES = ('.github/workflows/',)
 MAX_CONCURRENT = 2
 MAX_PER_STEP = 3
 MAX_PER_DAY = 12
+
+
+def plain_path(raw):
+    """Drop a Windows device prefix, so that one folder has one name.
+
+    Tasks, write scopes and builds are stored under that name.
+    """
+    prefix = re.match(r'[\\/]{2}[?.][\\/](?:(UNC)[\\/]+|(?=[A-Za-z]:))', raw, re.I) if os.name == 'nt' else None
+    return ('\\\\' if prefix[1] else '') + raw[prefix.end():] if prefix else raw
 
 
 def utc_now():
@@ -688,8 +698,11 @@ def review(conn,a,root):
                 raise ValueError('Cannot accept: the git check of the project could not complete ('+files['git_problem']+
                                  '); run the review in a git worktree with git available, then try again')
             if not files['clean']:
-                raise ValueError('Cannot accept: the task file check is not clean or Git inspection was unavailable; '
-                                 'inspect and resolve the file check before accepting')
+                flagged=sorted({*files['protected_paths'],*files['unsafe_paths'],*files['git_protected_changes']})
+                raise ValueError('Cannot accept: the task file check is not clean. Protected or unsafe paths changed: '+
+                                 ', '.join(flagged[:5])+(', and more' if len(flagged)>5 else '')+
+                                 '. Inspect them. If a change is the owner\'s own, the owner commits or ignores it, '
+                                 'then send the task back with REWORK so that it starts from there')
             proof=orbit_proof.summary(conn,old,check_source=True)
             if proof and proof['open']:
                 raise ValueError('Cannot accept: open acceptance criteria ('+', '.join(orbit_proof.missing(proof))+

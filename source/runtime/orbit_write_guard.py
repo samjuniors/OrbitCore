@@ -85,8 +85,8 @@ def decide_write(conn, cwd, target):
     """Return None (no decision) or a short deny reason for one file edit."""
     if not isinstance(target, str) or not target:
         return None
-    base = Path(cwd) if isinstance(cwd, str) and cwd else Path.cwd()
-    target_path = Path(target)
+    base = Path(orbit_tasks.plain_path(cwd)) if isinstance(cwd, str) and cwd else Path.cwd()
+    target_path = Path(orbit_tasks.plain_path(target))
     if not target_path.is_absolute():
         target_path = base / target_path
     cwd_real = Path(os.path.realpath(base))
@@ -146,11 +146,21 @@ def head_commit(root):
     return None if problem else out.decode("ascii", "replace").strip()
 
 
+def _orbit_record(path):
+    """True for Orbit's own project records, such as .orbit/STATE.md.
+
+    The checkpoint tool writes there while a task runs. The folder stays a
+    protected path for edits and for reported changes; git showing it is normal.
+    """
+    return ".orbit" in path.split("/")[:-1]
+
+
 def _git_changed(root, base_commit=None):
     """Changed and untracked paths as (paths, None), or (None, reason) when git could not tell.
 
     Paths are relative to the top of the repository. With base_commit, changes
     committed since that commit are included, so committing cannot hide them.
+    Orbit's own .orbit records are left out.
     """
     out, problem = _git(root, "status", "--porcelain=v1", "-z",
                         "--untracked-files=all", "--no-renames")
@@ -163,7 +173,7 @@ def _git_changed(root, base_commit=None):
         if problem:
             return None, "GIT_BASE_UNAVAILABLE" if problem == "GIT_STATUS_FAILED" else problem
         paths.update(os.fsdecode(name) for name in out.split(b"\0") if name)
-    return sorted(paths), None
+    return sorted(p for p in paths if not _orbit_record(p)), None
 
 
 def _project_paths(root, git_paths):
@@ -182,7 +192,7 @@ def source_state(root, write_paths):
     now (the whole project for a read-only task). Committing the same content
     keeps the identity; any other change to those files gives a new one.
     ``uncommitted`` says whether HEAD lacks some of that content. Files that
-    git ignores are not covered.
+    git ignores and Orbit's own .orbit records are not covered.
     """
     out, problem = _git(root, "rev-parse", "--show-toplevel", "--show-prefix")
     if problem:
@@ -203,8 +213,10 @@ def source_state(root, write_paths):
     for entry in listing.split(b"\0"):
         if entry:
             meta, name = entry.split(b"\t", 1)
-            files[name] = meta.split()[1]
-    dirty = [entry[3:] for entry in status.split(b"\0") if len(entry) > 3]
+            if not _orbit_record(os.fsdecode(name)):
+                files[name] = meta.split()[1]
+    dirty = [entry[3:] for entry in status.split(b"\0")
+             if len(entry) > 3 and not _orbit_record(os.fsdecode(entry[3:]))]
     to_hash = []
     for name in dirty:
         path = top / os.fsdecode(name)

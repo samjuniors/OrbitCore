@@ -41,6 +41,15 @@ def accept(_path, _prompt, _cwd):
     return "In scope.\nVERDICT: ACCEPT"
 
 
+def setUpModule():
+    # A run keeps its isolated clone for review, so give the clones of these
+    # tests one folder that goes away with them.
+    folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    unittest.addModuleCleanup(folder.cleanup)
+    unittest.addModuleCleanup(setattr, tempfile, "tempdir", tempfile.tempdir)
+    tempfile.tempdir = folder.name
+
+
 class ParseAndValidateTests(unittest.TestCase):
     def test_last_fenced_json_block_wins(self):
         text = '```json\n{"tasks": []}\n```\nrevised:\n```json\n{"tasks": [1]}\n```'

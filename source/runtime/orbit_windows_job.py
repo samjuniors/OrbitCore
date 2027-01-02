@@ -248,18 +248,22 @@ class WindowsJob:
             if not _win.TerminateJobObject(self._handle, 1):
                 raise _win_error()
 
+    def active_processes(self):
+        """How many processes the job holds now; 0 once its handle is closed."""
+        if not self._handle:
+            return 0
+        info = BASIC_ACCOUNTING()
+        if not _win.QueryInformationJobObject(
+            self._handle, BASIC_ACCOUNTING_CLASS,
+            ctypes.byref(info), ctypes.sizeof(info), None,
+        ):
+            raise _win_error()
+        return info.ActiveProcesses
+
     def wait_empty(self, timeout):
         """True once every process of the job has ended; False if some run after timeout seconds."""
         deadline = time.monotonic() + timeout
-        info = BASIC_ACCOUNTING() if self._handle else None
-        while self._handle:
-            if not _win.QueryInformationJobObject(
-                self._handle, BASIC_ACCOUNTING_CLASS,
-                ctypes.byref(info), ctypes.sizeof(info), None,
-            ):
-                raise _win_error()
-            if info.ActiveProcesses == 0:
-                break
+        while self.active_processes():
             if time.monotonic() >= deadline:
                 return False
             time.sleep(0.02)

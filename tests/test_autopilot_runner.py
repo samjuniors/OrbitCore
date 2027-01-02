@@ -23,6 +23,15 @@ import orbit_autopilot_runner as runner
 import orbit_tasks
 
 
+def setUpModule():
+    # A run keeps its isolated clone for review, so give the clones of these
+    # tests one folder that goes away with them.
+    folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    unittest.addModuleCleanup(folder.cleanup)
+    unittest.addModuleCleanup(setattr, tempfile, "tempdir", tempfile.tempdir)
+    tempfile.tempdir = folder.name
+
+
 class FakeExited:
     pid = 987654
     returncode = 0
